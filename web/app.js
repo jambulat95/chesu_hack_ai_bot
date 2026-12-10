@@ -27,7 +27,7 @@
   const S = Object.assign({ approved: {}, drafts: {}, excluded: {}, reassigned: {}, reviewed: {}, log: [] }, load());
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* приватный режим */ } };
   const logAct = (type, data) => { S.log.push({ at: new Date().toISOString().slice(0, 16), type, ...data }); save(); };
-  const ui = { role: "operator", dept: "IT", filter: "pending", q: "", sel: null, mgmtDept: null, open: {}, showAll: false, intake: false, intakeMsg: "" };
+  const ui = { dept: "IT", filter: "pending", q: "", sel: null, intake: false, intakeMsg: "" };
 
   // ---- Утилиты -----------------------------------------------------------------------------
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -103,17 +103,14 @@
     for (const g of all) if (!isDone(g)) pending[g.department_id] = (pending[g.department_id] || 0) + 1;
     const repeatDept = new Set(all.filter((g) => g.repeat_of && !isDone(g)).map((g) => g.department_id));
     const items = D.departments.map((d) => {
-      const cur = ui.role === "operator" ? ui.dept === d.id : ui.mgmtDept === d.id;
+      const cur = ui.dept === d.id;
       const n = pending[d.id] || 0;
-      return `<button class="item" data-dept="${d.id}" aria-current="${cur}" title="${esc(d.name)}">${esc(SHORT[d.id])}<span class="cnt num ${repeatDept.has(d.id) && ui.role === "operator" ? "hot" : ""}">${n}</span></button>`;
+      return `<button class="item" data-dept="${d.id}" aria-current="${cur}" title="${esc(d.name)}">${esc(SHORT[d.id])}<span class="cnt num ${repeatDept.has(d.id) ? "hot" : ""}">${n}</span></button>`;
     }).join("");
     document.getElementById("nav").innerHTML = `
       <div class="brand">${icon("pulse", 22)}<span>UniPulse<small>обращения студентов</small></span></div>
-      <div class="roles" role="group" aria-label="Роль">
-        <button data-role="operator" aria-pressed="${ui.role === "operator"}">Оператор</button>
-        <button data-role="mgmt" aria-pressed="${ui.role === "mgmt"}">Руководство</button>
-      </div>
-      <h4>${ui.role === "operator" ? "Отдел · ждут ответа" : "Фильтр по отделу"}</h4>
+      <div class="pages"><a href="dashboard.html">Дашборд</a><a aria-current="page">Очередь</a></div>
+      <h4>Отдел · ждут ответа</h4>
       ${items}
       <h4 style="margin-top:12px">Данные</h4>
       <button class="item" data-act="upload">${icon("upload")}<span style="flex:1">Загрузить CSV</span></button>
@@ -263,82 +260,11 @@
       </article>`;
   }
 
-  // ---- Руководство -------------------------------------------------------------------------
-  function renderMgmt(all) {
-    const m = D.meta;
-    const repeats = D.problems.filter((p) => p.repeat).length;
-    const byDept = {};
-    for (const d of D.departments) byDept[d.id] = { appeals: 0, inProblems: 0, problems: 0, repeats: 0, pending: 0 };
-    for (const a of D.appeals) { const d = byDept[a.route.department_id]; d.appeals++; if (a.problem_id) d.inProblems++; }
-    for (const p of D.problems) { byDept[p.department_id].problems++; if (p.repeat) byDept[p.department_id].repeats++; }
-    for (const g of all) if (!isDone(g)) byDept[g.department_id].pending++;
-    const max = Math.max(...Object.values(byDept).map((x) => x.appeals));
-    const cell = (v) => `<td class="num ${v ? "" : "zero"}">${v}</td>`;
-    const order = [...D.departments].sort((a, b) => (a.id === "UNKNOWN") - (b.id === "UNKNOWN") || byDept[b.id].appeals - byDept[a.id].appeals);
-    const rows = order.map((d) => { const x = byDept[d.id];
-      return `<tr class="clickable ${ui.mgmtDept === d.id ? "sel" : ""}" data-mdept="${d.id}"><td>${esc(d.name)}</td>
-        <td class="num"><span class="bar" style="width:${Math.max(2, Math.round((x.appeals / max) * 96))}px"></span>${x.appeals}</td>${cell(x.inProblems)}${cell(x.problems)}${cell(x.repeats)}${cell(x.pending)}</tr>`; }).join("");
-    const tot = Object.values(byDept).reduce((s, x) => ({ appeals: s.appeals + x.appeals, inProblems: s.inProblems + x.inProblems, problems: s.problems + x.problems, repeats: s.repeats + x.repeats, pending: s.pending + x.pending }), { appeals: 0, inProblems: 0, problems: 0, repeats: 0, pending: 0 });
-
-    const probs = D.problems.filter((p) => !ui.mgmtDept || p.department_id === ui.mgmtDept);
-    const shown = ui.showAll ? probs : probs.slice(0, 10);
-    const cards = shown.map((p, i) => problemCard(p, i + 1)).join("");
-    document.getElementById("main").innerHTML = `
-      <div class="mgmt">
-        <div class="mgmt-head"><h1>Системные проблемы</h1>
-          <p class="num">${m.n_appeals} обращений за ${span(D.appeals[0].date, m.last_appeal)} сведены в <b>${m.n_problems} ${plural(m.n_problems, "проблему", "проблемы", "проблем")}</b>: в них ${m.n_in_problems} обращений, остальные — одиночные. Повтор после починки: <b>${repeats}</b>. Связи — гипотезы с обоснованием; подтверждает человек.</p></div>
-        <table class="ledger"><thead><tr><th>Отдел</th><th>Обращений</th><th>В проблемах</th><th>Проблем</th><th>Повторов</th><th>Ждут ответа</th></tr></thead>
-          <tbody>${rows}</tbody><tfoot><tr><td>Всего</td><td class="num">${tot.appeals}</td><td class="num">${tot.inProblems}</td><td class="num">${tot.problems}</td><td class="num">${tot.repeats}</td><td class="num">${tot.pending}</td></tr></tfoot></table>
-        <div class="reg-head"><h2>Реестр по приоритету</h2><span>${ui.mgmtDept ? esc(DEPT[ui.mgmtDept].name) + " · " : ""}${probs.length} ${plural(probs.length, "проблема", "проблемы", "проблем")} · приоритет = объём × свежесть × охват × повтор</span>
-          ${ui.mgmtDept ? '<button class="link" data-act="mgmt-all">Все отделы</button>' : ""}</div>
-        ${cards || '<div class="empty"><b>У отдела нет системных проблем</b>Все его обращения одиночные.</div>'}
-        ${probs.length > 10 ? `<button class="btn small" data-act="show-all" style="margin-top:4px">${ui.showAll ? "Свернуть" : `Показать все ${probs.length}`}</button>` : ""}
-      </div>`;
-  }
-
-  function problemCard(p, rank) {
-    const open = !!ui.open[p.problem_id];
-    const rev = S.reviewed[p.problem_id];
-    const inc = p.n_incidents ? `${p.n_incidents} ${plural(p.n_incidents, "инцидент", "инцидента", "инцидентов")} · ` : "";
-    const places = p.places.length ? p.places.join("; ") : p.building || "место не указано";
-    return `<article class="pcard ${p.repeat ? "flag" : ""}">
-      <div class="ptop">
-        <div class="rank num">№ ${rank}<br>${esc(p.problem_id)}</div>
-        <div>
-          <h3>${esc(p.title)}${p.repeat ? '<span class="stamp repeat">повтор после починки</span>' : ""}${rev ? `<span class="stamp ${rev === "ok" ? "ok" : "gray"}">${rev === "ok" ? "подтверждено" : "требует проверки"}</span>` : ""}</h3>
-          <div class="scale num"><b>${nAppeals(p.size)}</b> · ${inc}${esc(places)} · ${p.period ? span(p.period[0], p.period[1]) : ""}</div>
-          <p class="rec"><b>Рекомендация.</b> ${esc(p.recommendation)}</p>
-        </div>
-        <div class="pside resolution">
-          <h3>Резолюция</h3>
-          <div><div class="k">Ответственный</div><div class="dept">${esc(DEPT[p.department_id].name)}</div></div>
-          ${p.regulation ? `<div><div class="k">Регламент</div>${esc(p.regulation.id)} · ${esc(p.regulation.sla)}</div>` : ""}
-          <div><div class="k">Прецедент</div>${p.precedent ? `${esc(p.precedent.id)} · ${esc(p.precedent.title)}` : "не найдено"}</div>
-          <div class="btnrow"><button class="btn small" data-review="${p.problem_id}" data-v="ok">Подтвердить</button><button class="btn small" data-review="${p.problem_id}" data-v="check">Требует проверки</button></div>
-        </div>
-      </div>
-      ${open ? `<div class="pmore">
-        <div class="quotes">${p.quotes.map((q) => `<q><span>${esc(q.id)}</span>${esc(q.text)}</q>`).join("")}</div>
-        <div class="why" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          <div><h3 style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:6px">Почему вместе</h3><ul>
-            ${p.building ? `<li>Одно здание: ${esc(p.building)}; второе здание в группу не допускается</li>` : "<li>Место не указано ни у одного обращения: объединены по смыслу и времени</li>"}
-            ${p.min_similarity != null ? `<li>Сходство текстов не ниже ${p.min_similarity.toFixed(2)}</li>` : ""}
-            ${p.place_not_specified_ids.length ? `<li>Без места, привязаны с отрывом: ${esc(p.place_not_specified_ids.join(", "))}</li>` : ""}</ul></div>
-          <div><h3 style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:6px">Почему не вместе</h3>
-            ${p.why_not.length ? `<ul>${p.why_not.map((w) => `<li><span class="ref">${esc(w.ref)}</span> · ${esc(w.place)} · сходство ${w.similarity.toFixed(2)}, но ${esc(w.reason)}</li>`).join("")}</ul>` : '<div class="none">Отвергнутых запретом по месту нет</div>'}</div>
-        </div>
-        <div class="ids"><b>Исходные ID:</b> ${esc(p.appeal_ids.join(", "))}</div>
-        <div><button class="link" data-goto="${p.problem_id}">Открыть в очереди отдела →</button></div>
-      </div>` : ""}
-      <button class="toggle" data-open="${p.problem_id}" aria-expanded="${open}">${open ? "Свернуть" : "Цитаты, основания, исходные ID"}</button>
-    </article>`;
-  }
-
   // ---- Рендер и события --------------------------------------------------------------------
   function render() {
     const all = groups();
     renderNav(all);
-    if (ui.role === "operator") renderOperator(all); else renderMgmt(all);
+    renderOperator(all);
   }
 
   function select(gid) { ui.sel = gid; render(); document.getElementById("doc")?.scrollTo(0, 0); }
@@ -349,30 +275,16 @@
   }
 
   document.addEventListener("click", (e) => {
-    const t = e.target.closest("button, tr[data-mdept]");
+    const t = e.target.closest("button");
     if (!t) return;
     const all = groups();
     const g = all.find((x) => x.gid === ui.sel);
-    if (t.dataset.role) { ui.role = t.dataset.role; history.replaceState(null, "", ui.role === "mgmt" ? "#mgmt" : "#"); return render(); }
     if (t.dataset.dept) {
-      if (ui.role === "operator") { ui.dept = t.dataset.dept; ui.sel = null; } else ui.mgmtDept = ui.mgmtDept === t.dataset.dept ? null : t.dataset.dept;
+      ui.dept = t.dataset.dept; ui.sel = null;
       return render();
     }
-    if (t.dataset.mdept) { ui.mgmtDept = ui.mgmtDept === t.dataset.mdept ? null : t.dataset.mdept; return render(); }
     if (t.dataset.filter) { ui.filter = t.dataset.filter; ui.sel = null; return render(); }
     if (t.dataset.gid) return select(t.dataset.gid);
-    if (t.dataset.open) { ui.open[t.dataset.open] = !ui.open[t.dataset.open]; return render(); }
-    if (t.dataset.review) {
-      const p = t.dataset.review, v = t.dataset.v;
-      S.reviewed[p] = S.reviewed[p] === v ? undefined : v; logAct("review", { problem: p, verdict: v }); return render();
-    }
-    if (t.dataset.goto) {
-      const p = PROBLEM[t.dataset.goto];
-      const first = all.filter((x) => x.problem_id === p.problem_id).sort((a, b) => score(b) - score(a))[0];
-      Object.assign(ui, { role: "operator", dept: first?.department_id || p.department_id, filter: "all", sel: first?.gid || null });
-      history.replaceState(null, "", "#");
-      return render();
-    }
     if (t.dataset.exclude && g) {
       S.excluded[t.dataset.exclude] = g.gid; logAct("exclude", { appeal: t.dataset.exclude, from: g.gid });
       toast(`${t.dataset.exclude} вынесено в отдельную группу. Отменить — в его карточке.`); return render();
@@ -394,8 +306,6 @@
       case "intake": ui.intake = !ui.intake; ui.intakeMsg = ""; render(); return document.getElementById("intake-text")?.focus();
       case "intake-cancel": ui.intake = false; return render();
       case "intake-send": return sendIntake();
-      case "show-all": ui.showAll = !ui.showAll; return render();
-      case "mgmt-all": ui.mgmtDept = null; return render();
       case "export": return exportAll();
       case "upload": return document.getElementById("file").click();
     }
@@ -478,6 +388,9 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  if (location.hash === "#mgmt") ui.role = "mgmt";
+  // Ссылка с дашборда: queue.html#<группа> открывает её в очереди её отдела
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  const hg = fromHash && groups().find((g) => g.gid === fromHash);
+  if (hg) Object.assign(ui, { dept: hg.department_id, sel: hg.gid, filter: "all" });
   render();
 })();

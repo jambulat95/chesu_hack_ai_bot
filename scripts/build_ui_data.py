@@ -263,8 +263,12 @@ def build(result_path: Path) -> dict:
             "place_not_specified_ids": p["place_not_specified_ids"], "quotes": quotes,
             "regulation": reg, "precedent": prec, "repeat": repeat, "priority": priority,
             "min_similarity": min_sim(p["appeal_ids"]),
-            "why_not": sorted((w for g in gs for w in g["why_not"]), key=lambda w: -w["similarity"])[:3],
+            "why_not": dedup_why_not(w for g in gs for w in g["why_not"]),
             "recommendation": recommendation(p, reg, prec, repeat, deps),
+            "label": topic_label([A[i]["text"] for i in p["appeal_ids"]], deps[p["department_id"]], p["building"],
+                                 first_sentence(p["representative_text"])),
+            "incidents": [{"gid": g["gid"], "start": g["start"], "end": g["end"], "n": len(g["appeal_ids"]),
+                           "places": g["places"], "repeat": "repeat_of" in g} for g in gs],
         })
     problems.sort(key=lambda x: -x["priority"])
 
@@ -283,6 +287,33 @@ def build(result_path: Path) -> dict:
                         for k, v in deps.items()],
         "groups": out_groups, "problems": problems, "appeals": appeals,
     }
+
+
+TOPIC_NAMES = {"wi-fi": "Wi-Fi", "вайфай": "Wi-Fi", "ucomplex": "UComplex", "общага": "Общежитие", "скуд": "СКУД",
+               "эбс": "ЭБС", "матпомощь": "Материальная помощь", "академ": "Академический отпуск"}
+
+
+def topic_label(texts, dep, building, fallback):
+    """Короткое имя проблемы без LLM: самое частое ключевое слово отдела в её текстах + здание.
+    Только слова из справочника отделов и место — ничего не выдумывается."""
+    kws = [k.strip() for k in dep.get("keywords", "").split(";") if k.strip()]
+    low = [t.lower() for t in texts]
+    hits = Counter({k: sum(k in t for t in low) for k in kws})
+    kw, n = hits.most_common(1)[0] if hits else ("", 0)
+    if n < max(2, len(texts) // 3):
+        topic = " ".join(fallback.split()[:5]).rstrip(",.") + ("…" if len(fallback.split()) > 5 else "")
+    else:
+        topic = TOPIC_NAMES.get(kw, kw[:1].upper() + kw[1:])
+    return f"{topic} · {building}" if building else topic
+
+
+def dedup_why_not(items, k=3):
+    out, seen = [], set()
+    for w in sorted(items, key=lambda w: -w["similarity"]):
+        if w["ref"] not in seen:
+            seen.add(w["ref"])
+            out.append(w)
+    return out[:k]
 
 
 def draft(g, deps):

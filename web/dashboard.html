@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniPulse — дашборд руководства</title>
+<meta name="claude:search" content="Дашборд руководства университета по обращениям студентов: главная проблема периода одной фразой, недельный график обращений по отделам с подписанными всплесками, карточка повторного сбоя с хронологией и список проблем по приоритету. Светлые карточки, тёмная шапка, красный акцент для повтора. Данные синтетические.">
+<link rel="stylesheet" href="fonts/onest.css">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="dashboard.html"><svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true"><path d="M1 10h6l2.5-7 4 13 3-9 2 3H25" fill="none" stroke="#ff4d2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>UniPulse</a>
+  <nav class="tabs" aria-label="Страницы"><a href="dashboard.html" aria-current="page">Дашборд</a><a href="queue.html">Очередь операторов</a></nav>
+  <div class="top-right">Период <span class="period" id="period"></span><button class="btn-light" id="export">Экспорт</button></div>
+</header>
+<main>
+  <section class="row">
+    <div class="card hero wide">
+      <div class="hero-head">
+        <h1 id="headline"></h1>
+        <div class="kpis" id="kpis"></div>
+      </div>
+      <div>
+        <div class="legend" id="legend"></div>
+        <div class="chart" id="chart" aria-label="Обращения по неделям"></div>
+      </div>
+    </div>
+    <aside class="focus side" id="focus" aria-label="Повтор после починки"></aside>
+  </section>
+  <section class="row">
+    <div class="card pri wide">
+      <div class="head2"><h2>Что решать в первую очередь</h2><a href="queue.html" id="allp"></a></div>
+      <table class="ptable" id="ptable"></table>
+    </div>
+    <div class="card load side"><h2>Нагрузка по отделам</h2><div id="load"></div></div>
+  </section>
+  <div class="foot" id="note"></div>
+</main>
+<script src="data/demo.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

@@ -258,6 +258,7 @@ def _main():
     ap.add_argument("--grid", action="store_true")
     ap.add_argument("--no-constraint", action="store_true", help="абляция: без запрета по зданию")
     ap.add_argument("--all-intents", action="store_true", help="абляция: группировать и вопросы/просьбы")
+    ap.add_argument("--llm", action="store_true", help="суть и намерение от LLM (только кэш: сначала прогон стадии llm)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
@@ -265,15 +266,27 @@ def _main():
     masked = [mask(x)[0] for x in df.text]
     locs = [extract(m, b, r) for m, b, r in zip(masked, df.building, df.room)]
     prepared = [embed_text(m, l) for m, l in zip(masked, locs)]
+    exs = None
+    if a.llm:
+        from unipulse.extract import Extractor, essence_text
+        from unipulse.llm import LLM
+        exs = Extractor(LLM(offline=True)).extract_many(masked)
+        print(f"из кэша LLM: {sum(e.source != 'rules' for e in exs)}/{len(exs)}")
+        prepared = [essence_text(e, t) for e, t in zip(exs, prepared)]
     emb = Embedder()
     V = emb.encode(prepared)
     routes = Router(emb).route_batch(masked, prepared, [l.kind for l in locs])
     depts = [r.department_id for r in routes]
+    if exs:
+        from unipulse.pipeline import LLM_ROUTE_CONF
+        depts = [e.department_id if e.department_id and e.department_id != r.department_id and
+                 (r.department_id == "UNKNOWN" or r.confidence < LLM_ROUTE_CONF) else r.department_id
+                 for e, r in zip(exs, routes)]
     buildings = [l.building for l in locs]
     if a.no_constraint:
         buildings = [""] * len(locs)
     rooms = [l.room for l in locs]
-    intents = [rule_intent(x) for x in masked]
+    intents = [e.intent for e in exs] if exs else [rule_intent(x) for x in masked]
     eligible = [True] * len(intents) if a.all_intents else [x == "complaint" for x in intents]
     gold = ev.load_gold(root / f"data/appeals_{a.split}_gold.csv")
     ids = list(df.id)

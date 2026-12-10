@@ -195,6 +195,42 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
         })
     problems.sort(key=lambda p: (-p["size"], p["problem_id"]))
 
+    # Прецеденты и регламенты (T14): для каждой проблемы и для одиночных жалоб; ниже порога — «не найдено»
+    if lvl >= 1:
+        from unipulse.precedents import PrecedentIndex
+        t0 = time.time()
+        pindex = PrecedentIndex(embedder)
+        pos = {x: k for k, x in enumerate(ids)}
+        for pr in problems:
+            ms = [pos[x] for x in pr["appeal_ids"] if x not in pr["place_not_specified_ids"]] or \
+                 [pos[x] for x in pr["appeal_ids"]]
+            pr["precedent"] = pindex.search(V[ms], pr["department_id"], [locs[i].kind for i in ms]).to_dict()
+        for i, a in enumerate(appeals):
+            if not a["problem_id"] and a["intent"] == "complaint":
+                a["precedent"] = pindex.search(V[[i]], a["route"]["department_id"], [locs[i].kind]).to_dict()
+        timings["precedents"] = time.time() - t0
+
+        # Ответы на вопросы и просьбы по базе знаний (T14b): LLM только на стадии llm, иначе ближайший пункт
+        from unipulse.answer import Answerer
+        from unipulse.embed import embed_text as _et
+        t0 = time.time()
+        qi = [i for i, a in enumerate(appeals) if a["intent"] in ("question", "request")]
+        use_llm = extractions is not None and any(e.source != "rules" for e in extractions)
+        answerer = Answerer(embedder, llm if use_llm else None)
+        ci = [i for i, a in enumerate(appeals) if a["intent"] == "complaint"]
+        for i, q in zip(ci, embedder.encode([_et(masked[i]) for i in ci])):
+            kref = answerer.reference(q, appeals[i]["route"]["department_id"])
+            if kref:
+                appeals[i]["kb_reference"] = kref
+        if qi:
+            Q = embedder.encode([_et(masked[i]) for i in qi])
+            jobs = [(i, q) for i, q in zip(qi, Q)]
+            run1 = lambda x: answerer.answer(masked[x[0]], x[1], appeals[x[0]]["route"]["department_id"])
+            res = answerer.llm.map(run1, jobs) if answerer.llm else [run1(x) for x in jobs]
+            for (i, _), r in zip(jobs, res):
+                appeals[i]["answer"] = r.to_dict()
+        timings["answer"] = time.time() - t0
+
     blocked = []
     if groups:
         for la, lb, s, why in groups.blocked:
@@ -216,6 +252,7 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
 
 
 def predictions(result: dict) -> list[dict]:
-    """Строки для scripts/evaluate.py: id, department_id, problem_id, incident_id, intent."""
+    """Строки для scripts/evaluate.py: id, department_id, problem_id, incident_id, intent, kb_docs (пусто = «не знаю»)."""
     return [{"id": a["id"], "department_id": a["route"]["department_id"], "problem_id": a["problem_id"],
-             "incident_id": a["incident_id"], "intent": a["intent"]} for a in result["appeals"]]
+             "incident_id": a["incident_id"], "intent": a["intent"],
+             "kb_docs": ";".join((a.get("answer") or {}).get("kb_docs", []))} for a in result["appeals"]]

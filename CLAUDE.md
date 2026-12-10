@@ -82,7 +82,7 @@ CSV/XLSX → io (нормализация колонок)
 - [data/README.md](data/README.md) — описание всех файлов и меток. Данные синтетические, генерируются `python3 scripts/generate_data.py` (детерминированно).
 - `appeals_dev.csv` (317) — разработка; `appeals_test.csv` (150) — **отложенный, другие сценарии; пороги на нём не подбирать, гонять один раз в конце**.
 - `*_gold.csv` — разметка, **никогда не подавать в пайплайн**.
-- `departments.csv` (9 отделов + UNKNOWN), `precedents.csv` (34, демо), `regulations.csv` (21, демо, краткие SLA для жалоб), `kb/` (26 демо-положений по пунктам, для ответов на вопросы).
+- `departments.csv` (9 отделов + UNKNOWN), `precedents.csv` (34, демо), `regulations.csv` (21, демо, краткие SLA для жалоб), `precedents_gold.csv` (ручная разметка тема → прецедент, только для оценки), `kb/` (26 демо-положений по пунктам, для ответов на вопросы).
 - В gold: `intent` и `kb_doc` (правильный документ для вопроса; пусто + метка `no_answer` = ответа в базе нет, `personal` = нужен чек-лист оператору).
 - Оценка: `python3 scripts/evaluate.py --pred out/pred_dev.csv --errors`. Формат предсказаний: `id, department_id, problem_id, incident_id` + необязательные `intent`, `kb_docs` (через «;», пусто = «не знаю»).
 - Бейзлайн (ключевые слова + «отдел + день») на dev v2 (317 обр.): маршрут 56.8%, pairwise P/R 66.3/21.9, найдено 4/12 проблем, 6 смешанных групп. Первая строка таблицы абляции.
@@ -92,7 +92,7 @@ CSV/XLSX → io (нормализация колонок)
 ## Состояние (обновлять при смене этапа)
 
 - **10.12, вечер:** сделаны T01–T08, T10, T11 (см. TASKS.md). Режим без LLM работает сквозным путём: `scripts/run_pipeline.py --input data/appeals_dev.csv --no-llm --eval` → dev маршрут 95.6%, pairwise P 99.5% / R 52.1%, проблем 11/12, смешанных 0.
-- **LLM:** `qwen3:4b` на MacBook **установлена** (U05 закрыта, Ollama на `localhost:11434`, сервер поднимает приложение Ollama — если не отвечает, открыть Ollama.app). Домашний ПК с 14B (U01–U02) ещё не поднят, `UNIPULSE_LLM_URL` не задан — клиент сам пропустит его и пойдёт на 4B. **Следующая задача — T12** (smoke: `.venv/bin/python -m unipulse.llm`, затем 30 обращений dev через `Extractor`), потом T13. Помнить: 4B — резервная модель; цифры с ней в журнал помечать «4B», финальный кэш для демо — на 14B, когда будет ПК.
+- **LLM:** `qwen3:4b` на MacBook **установлена** (U05 закрыта, Ollama на `localhost:11434`, сервер поднимает приложение Ollama — если не отвечает, открыть Ollama.app). Домашний ПК с 14B (U01–U02) ещё не поднят, `UNIPULSE_LLM_URL` не задан — клиент сам пропустит его и пойдёт на 4B. T12 сделана (4B: 30/30 валидных JSON, 2.7 с/обр. при 4 потоках, `scripts/llm_sample.py`). T13 начата и **отложена до 14B** (на 4B медленно и бессмысленно для финала; см. TASKS.md) — следующей брать задачи без LLM. T14 (прецеденты) сделана 11.12; дальше T14b-поиск, T15-шаблон. Помнить: 4B — резервная модель; цифры с ней в журнал помечать «4B», финальный кэш для демо — на 14B, когда будет ПК.
 - Проект в git (ветка `main`); `out/` не коммитится.
 - В gold добавлены колонки `loc_building`, `loc_room` (эталон места для оценки location.py; генератор правлен так, что обращения байт-в-байт прежние).
 
@@ -107,7 +107,7 @@ scripts/generate_data.py     генератор данных (stdlib)
 scripts/generate_kb.py       генератор базы знаний data/kb (stdlib)
 scripts/evaluate.py          оценка по gold (stdlib)
 scripts/baseline.py          наивный бейзлайн (stdlib)
-unipulse/                    пакет пайплайна: io, pii, location, embed, intent, router, group, llm, extract, pipeline
+unipulse/                    пакет пайплайна: io, pii, location, embed, intent, router, group, llm, extract, precedents, pipeline
 scripts/run_pipeline.py      CLI: --input --out --no-llm --stage {baseline,embed,location,llm,verify} --eval --xlsx
 web/                         интерфейс (index.html, styles.css, app.js, data/demo.js); PRODUCT.md — продуктовая правда для дизайна
 out/                         предсказания, метрики, кэши (не коммитить)
