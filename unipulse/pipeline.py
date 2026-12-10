@@ -171,8 +171,13 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
         dep = Counter(routes[i].department_id for i in ms).most_common(1)[0][0]
         times = [ts[i] for i in ms if pd.notna(ts[i])]
         if lvl >= 1:
+            # представитель (название карточки) — медоид среди содержательных обращений: не короче 4 слов и без
+            # «снова/опять» — иначе одно новое «опять нет инета» переименовывает проблему из 18 обращений
+            from unipulse.cards import REPEAT_RE as _RR
+            cand = [k for k, i in enumerate(ms) if len(embed_texts[i].split()) >= 4 and not _RR.search(masked[i])] \
+                or list(range(len(ms)))
             sub = V[ms] @ V[ms].T
-            rep = ms[int(np.argmax(sub.mean(axis=1)))]
+            rep = ms[cand[int(np.argmax(sub.mean(axis=1)[cand]))]]
         else:
             rep = ms[0]
         incs = defaultdict(list)
@@ -236,6 +241,26 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
         for la, lb, s, why in groups.blocked:
             blocked.append({"a": ref(la), "b": ref(lb), "similarity": round(s, 3), "reason": why})
 
+    # Карточки проблем для руководства (T15): шаблон из фактов, LLM переписывает название и рекомендацию
+    cards = []
+    if lvl >= 1 and problems:
+        from unipulse.cards import build_cards
+        t0 = time.time()
+        res0 = {"appeals": appeals, "problems": problems, "blocked": blocked}
+        use_llm_c = extractions is not None and any(e.source != "rules" for e in extractions)
+        cards = build_cards(res0, V, params, extractions, llm if use_llm_c else None)
+        timings["cards"] = time.time() - t0
+
+    # Черновик ответа на каждое обращение (T15a): шаблон; LLM переписывает общую часть группы
+    if lvl >= 1:
+        from unipulse.drafts import build_drafts
+        t0 = time.time()
+        use_llm_d = extractions is not None and any(e.source != "rules" for e in extractions)
+        ds = build_drafts({"appeals": appeals, "problems": problems, "cards": cards}, llm if use_llm_d else None)
+        for a in appeals:
+            a["draft"] = ds[a["id"]]
+        timings["drafts"] = time.time() - t0
+
     meta = {
         "stage_requested": requested, "stage": effective, "no_llm": no_llm or lvl < STAGES.index("llm"),
         "n_appeals": n, "n_problems": len(problems),
@@ -248,7 +273,8 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
         "params": asdict(params) if params else {},
         "timings_sec": {k: round(v, 2) for k, v in timings.items()},
     }
-    return {"meta": meta, "appeals": appeals, "problems": problems, "blocked": blocked}
+    meta["n_cards_need_review"] = sum(c["needs_review"] for c in cards)
+    return {"meta": meta, "appeals": appeals, "problems": problems, "blocked": blocked, "cards": cards}
 
 
 def predictions(result: dict) -> list[dict]:

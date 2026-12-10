@@ -4,8 +4,27 @@
     {
       "name": "unipulse-web",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "web"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "web"
+      ],
       "port": 8765
+    },
+    {
+      "name": "unipulse-server",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "unipulse.server",
+        "--port",
+        "8766"
+      ],
+      "port": 8766
     }
   ]
 }

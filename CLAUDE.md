@@ -92,7 +92,7 @@ CSV/XLSX → io (нормализация колонок)
 ## Состояние (обновлять при смене этапа)
 
 - **10.12, вечер:** сделаны T01–T08, T10, T11 (см. TASKS.md). Режим без LLM работает сквозным путём: `scripts/run_pipeline.py --input data/appeals_dev.csv --no-llm --eval` → dev маршрут 95.6%, pairwise P 99.5% / R 52.1%, проблем 11/12, смешанных 0.
-- **LLM:** `qwen3:4b` на MacBook **установлена** (U05 закрыта, Ollama на `localhost:11434`, сервер поднимает приложение Ollama — если не отвечает, открыть Ollama.app). Домашний ПК с 14B (U01–U02) ещё не поднят, `UNIPULSE_LLM_URL` не задан — клиент сам пропустит его и пойдёт на 4B. T12 сделана (4B: 30/30 валидных JSON, 2.7 с/обр. при 4 потоках, `scripts/llm_sample.py`). T13 начата и **отложена до 14B** (на 4B медленно и бессмысленно для финала; см. TASKS.md) — следующей брать задачи без LLM. T14 (прецеденты) сделана 11.12; дальше T14b-поиск, T15-шаблон. Помнить: 4B — резервная модель; цифры с ней в журнал помечать «4B», финальный кэш для демо — на 14B, когда будет ПК.
+- **LLM:** `qwen3:4b` на MacBook **установлена** (U05 закрыта, Ollama на `localhost:11434`, сервер поднимает приложение Ollama — если не отвечает, открыть Ollama.app). Домашний ПК с 14B (U01–U02) ещё не поднят, `UNIPULSE_LLM_URL` не задан — клиент сам пропустит его и пойдёт на 4B. T12 сделана (4B: 30/30 валидных JSON, 2.7 с/обр. при 4 потоках, `scripts/llm_sample.py`). T13 начата и **отложена до 14B** (на 4B медленно и бессмысленно для финала; см. TASKS.md) — следующей брать задачи без LLM. T14, T14b, T15 (+T09), T15a сделаны 11.12: пайплайн без LLM отдаёт прецеденты, ответы по KB, карточки (`result["cards"]`) и черновик на каждое обращение (`appeal["draft"]`). T16 (сервер `unipulse/server.py` + `ui_data.py`, API в `docs/api.md`) сделан 11.12. T17 (живое обращение: `POST /api/appeal` → шаги «что сделала система», повтор в 305, ловушка «проектор в 305») сделан 11.12 в режиме без LLM; dev после исправления утечки места: маршрут 95.6%, P 99.5% / R 58.5%, 11/12, смешанных 1. LLM-задачи (T13, T19) ждут 14B. Помнить: 4B — резервная модель; цифры с ней в журнал помечать «4B», финальный кэш для демо — на 14B, когда будет ПК.
 - Проект в git (ветка `main`); `out/` не коммитится.
 - В gold добавлены колонки `loc_building`, `loc_room` (эталон места для оценки location.py; генератор правлен так, что обращения байт-в-байт прежние).
 
@@ -107,9 +107,10 @@ scripts/generate_data.py     генератор данных (stdlib)
 scripts/generate_kb.py       генератор базы знаний data/kb (stdlib)
 scripts/evaluate.py          оценка по gold (stdlib)
 scripts/baseline.py          наивный бейзлайн (stdlib)
-unipulse/                    пакет пайплайна: io, pii, location, embed, intent, router, group, llm, extract, precedents, pipeline
+unipulse/                    пакет пайплайна: io, pii, location, embed, intent, router, group, llm, extract, precedents, answer, cards, drafts, ui_data, server, pipeline
 scripts/run_pipeline.py      CLI: --input --out --no-llm --stage {baseline,embed,location,llm,verify} --eval --xlsx
-web/                         интерфейс (index.html, styles.css, app.js, data/demo.js); PRODUCT.md — продуктовая правда для дизайна
+web/                         интерфейс: пока только data/demo.js (данные для UI из scripts/build_ui_data.py); дизайн делается заново (11.12)
+PRODUCT.md                   продуктовая правда для дизайна; требования к экранам — docs/design_prompt.md
 out/                         предсказания, метрики, кэши (не коммитить)
 ```
 
