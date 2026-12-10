@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniPulse — обращения студентов</title>
+<meta name="claude:search" content="Прототип рабочего места для разбора обращений студентов университета: оператор отдела видит журнал входящих, сгруппированных по инцидентам, проверяет основания объединения и одобряет один ответ на всю группу. Экран руководства показывает сводку по отделам и реестр системных проблем с рекомендациями. Похоже на хелпдеск в стиле делопроизводства с резолюцией и штампами; данные синтетические.">
+
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <nav class="nav" id="nav" aria-label="Разделы"></nav>
+  <main id="main"></main>
+</div>
+<div class="small-screen" role="note">
+  <b><svg class="i" width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h3l1.5-4 3 8L10 8h5"/></svg>UniPulse</b>
+  <p>Это рабочее место оператора и руководства: очередь, обращения группы и ответ стоят рядом и нужны одновременно. Откройте UniPulse на компьютере — экран шириной от 1024 пикселей.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="data/demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+id,department_id,problem_id,incident_id,problem_title,topic_id,intent,kb_doc,tricky,loc_building,loc_room
+A-0001,FIN,,,,AS01,question,KB-FIN-03,personal,,
+A-0002,IT,,,,AS02,complaint,,ambiguous_building,,323
+A-0003,IT,,,,AS03,complaint,,pii,Корпус 2,115
+A-0004,DEK,,,,AS04,request,KB-DEK-02,,,
+A-0005,AHCH,,,,AS05,complaint,,,Корпус 1,423
+A-0006,UMU,P08,I14,Накладки в расписании,,complaint,,,,
+A-0007,UMU,,,,AS06,complaint,,ambiguous_building,,
+A-0008,UMU,P08,I14,Накладки в расписании,,complaint,,typo,,
+A-0009,UMU,P08,I14,Накладки в расписании,,complaint,,,,
+A-0010,DEK,,,,AS07,question,KB-DEK-01,,,
+A-0011,DORM,,,,AS08,complaint,,slang,Общежитие №3,
+A-0012,IT,,,,AS09,complaint,,,,
+A-0013,DORM,,,,AS10,complaint,,,Общежитие №2,
+A-0014,UMU,P08,I14,Накладки в расписании,,complaint,,,,
+A-0015,UMU,,,,AS11,question,KB-UMU-01,,,
+A-0016,FOOD,,,,AS12,complaint,,,Корпус 5,
+A-0017,FIN,,,,AS13,question,KB-FIN-03,,,
+A-0018,IT,,,,AS03,complaint,,,Корпус 5,111
+A-0019,IT,,,,AS14,complaint,,,Корпус 3,302
+A-0020,UMU,P08,I14,Накладки в расписании,,complaint,,typo,,
+A-0021,UMU,P08,I14,Накладки в расписании,,complaint,,,,
+A-0022,LIB,,,,AS15,complaint,,,,
+A-0023,AHCH,,,,AS05,complaint,,,Корпус 2,
+A-0024,DORM,,,,AS16,question,KB-DORM-01,lowercase,,
+A-0025,AHCH,,,,AS17,complaint,,,Корпус 6,
+A-0026,LIB,,,,AS18,question,KB-LIB-01,,,
+A-0027,FIN,,,,AS19,request,KB-FIN-01,,,
+A-0028,DEK,,,,AS20,question,KB-DEK-03,typo,,
+A-0029,FOOD,,,,AS12,complaint,,,Корпус 2,
+A-0030,DEK,,,,AS04,request,KB-DEK-02,,,
+A-0031,UMU,P08,I14,Накладки в расписании,,complaint,,,,
+A-0032,UMU,P08,I14,Накладки в расписании,,complaint,,,,
+A-0033,AHCH,,,,AS21,complaint,,no_location,,
+A-0034,IT,,,,AS22,question,KB-IT-01,,,
+A-0035,UMU,,,,AS06,complaint,,typo,Корпус 5,302
+A-0036,AHCH,,,,AS17,complaint,,typo,Корпус 3,
+A-0037,UMU,,,,AS06,complaint,,,Корпус 6,314
+A-0038,LIB,,,,AS18,question,KB-LIB-01,typo,,
+A-0039,AHCH,,,,AS23,complaint,,,Корпус 3,422
+A-0040,UMU,,,,AS24,question,,no_answer,,
+A-0041,SEC,,,,AS25,complaint,,,Корпус 5,
+A-0042,AHCH,,,,AS26,complaint,,no_location,,
+A-0043,IT,,,,AS14,complaint,,,Корпус 4,
+A-0044,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,,Столовая (корпус 1),
+A-0045,AHCH,,,,AS21,complaint,,ambiguous_building,,309
+A-0046,AHCH,,,,AS27,complaint,,lowercase;pii,Корпус 2,
+A-0047,FOOD,,,,AS12,complaint,,,Корпус 3,
+A-0048,SEC,,,,AS28,complaint,,,Корпус 1,
+A-0049,AHCH,,,,AS29,complaint,,,Корпус 3,
+A-0050,IT,,,,AS14,complaint,,,Корпус 2,122
+A-0051,IT,,,,AS03,complaint,,ambiguous_building,,311
+A-0052,LIB,,,,AS30,question,KB-LIB-02,,,
+A-0053,DORM,,,,AS10,complaint,,,Общежитие №2,
+A-0054,IT,,,,AS14,complaint,,typo,Корпус 3,523
+A-0055,AHCH,,,,AS26,complaint,,,Корпус 6,307
+A-0056,AHCH,,,,AS31,complaint,,ambiguous_building;typo,,104
+A-0057,IT,,,,AS22,question,KB-IT-01,,,
+A-0058,IT,,,,AS32,complaint,,ambiguous_building,,125
+A-0059,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,typo,Столовая (корпус 1),
+A-0060,UMU,,,,AS33,question,KB-UMU-03,,,
+A-0061,UMU,,,,AS34,request,KB-UMU-02,,,
+A-0062,AHCH,,,,AS31,complaint,,,Корпус 5,504
+A-0063,SEC,,,,AS25,complaint,,pii,Корпус 1,
+A-0064,DORM,,,,AS35,question,,no_answer;typo,,
+A-0065,UMU,,,,AS34,request,KB-UMU-02,,,
+A-0066,DORM,,,,AS10,complaint,,,Общежитие №3,
+A-0067,UMU,,,,AS36,question,KB-UMU-03,lowercase,,
+A-0068,DORM,,,,AS08,complaint,,,Общежитие №1,
+A-0069,AHCH,,,,AS37,complaint,,ambiguous_building,,125
+A-0070,SEC,,,,AS28,complaint,,,Корпус 4,
+A-0071,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,,Столовая (корпус 1),
+A-0072,DORM,,,,AS35,question,,no_answer;lowercase;typo,,
+A-0073,AHCH,,,,AS05,complaint,,,Корпус 5,211
+A-0074,LIB,,,,AS38,complaint,,,,
+A-0075,AHCH,,,,AS37,complaint,,no_location,,
+A-0076,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,,,
+A-0077,IT,,,,AS39,complaint,,ambiguous_building,,523
+A-0078,UMU,,,,AS36,question,KB-UMU-03,,,
+A-0079,DEK,P09,I15,Задержка выдачи справок,,complaint,,,,
+A-0080,DEK,,,,AS04,request,KB-DEK-02,,,
+A-0081,SEC,,,,AS25,complaint,,,Корпус 4,
+A-0082,SEC,,,,AS28,complaint,,lowercase,Корпус 1,
+A-0083,IT,,,,AS09,complaint,,lowercase,,
+A-0084,IT,,,,AS03,complaint,,lowercase,Корпус 5,309
+A-0085,AHCH,,,,AS05,complaint,,,Корпус 3,328
+A-0086,UMU,,,,AS24,question,,no_answer,,
+A-0087,IT,,,,AS40,question,KB-IT-01,typo,,
+A-0088,FOOD,,,,AS41,complaint,,,,
+A-0089,IT,,,,AS39,complaint,,ambiguous_building,,503
+A-0090,SEC,,,,AS42,question,KB-SEC-01,,,
+A-0091,UMU,,,,AS34,request,KB-UMU-02,typo,,
+A-0092,AHCH,,,,AS43,complaint,,typo,Корпус 3,
+A-0093,IT,,,,AS44,complaint,,,Корпус 6,129
+A-0094,UMU,,,,AS33,question,KB-UMU-03,lowercase,,
+A-0095,SEC,,,,AS28,complaint,,,Корпус 1,
+A-0096,LIB,,,,AS15,complaint,,,,
+A-0097,AHCH,,,,AS21,complaint,,,Корпус 5,526
+A-0098,IT,,,,AS44,complaint,,no_location;lowercase;typo,,
+A-0099,SEC,,,,AS28,complaint,,,Корпус 4,
+A-0100,AHCH,,,,AS23,complaint,,,Корпус 3,211
+A-0101,DORM,,,,AS16,question,KB-DORM-01,,,
+A-0102,DORM,,,,AS10,complaint,,,Общежитие №2,
+A-0103,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,typo,Столовая (корпус 1),
+A-0104,IT,,,,AS02,complaint,,typo,Корпус 1,105
+A-0105,DEK,P09,I15,Задержка выдачи справок,,complaint,,,,
+A-0106,AHCH,,,,AS43,complaint,,,Корпус 4,
+A-0107,DEK,P09,I15,Задержка выдачи справок,,complaint,,,,
+A-0108,AHCH,,,,AS31,complaint,,,Корпус 2,322
+A-0109,FIN,,,,AS45,question,,no_answer,,
+A-0110,DEK,,,,AS46,question,KB-DEK-01,,,
+A-0111,DEK,P09,I15,Задержка выдачи справок,,complaint,,,,
+A-0112,FOOD,,,,AS41,complaint,,lowercase,,
+A-0113,IT,P12,I18,Нет интернета в общежитии №1,,complaint,,false_friend,Общежитие №1,
+A-0114,LIB,,,,AS30,question,KB-LIB-02,,,
+A-0115,IT,P12,I18,Нет интернета в общежитии №1,,complaint,,false_friend,Общежитие №1,
+A-0116,IT,P12,I18,Нет интернета в общежитии №1,,complaint,,false_friend,Общежитие №1,
+A-0117,IT,P12,I18,Нет интернета в общежитии №1,,complaint,,false_friend;lowercase,Общежитие №1,
+A-0118,DEK,,,,AS47,question,KB-DEK-05,,,
+A-0119,SEC,,,,AS25,complaint,,,Корпус 5,
+A-0120,IT,,,,AS02,complaint,,ambiguous_building,,513
+A-0121,LIB,,,,AS30,question,KB-LIB-02,,,
+A-0122,UMU,,,,AS11,question,KB-UMU-01,,,
+A-0123,FIN,,,,AS45,question,,no_answer;typo,,
+A-0124,AHCH,,,,AS31,complaint,,lowercase,Корпус 4,317
+A-0125,IT,,,,AS14,complaint,,ambiguous_building,,227
+A-0126,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,lowercase,Столовая (корпус 1),
+A-0127,AHCH,,,,AS17,complaint,,no_location,,
+A-0128,AHCH,,,,AS21,complaint,,ambiguous_building;lowercase,,128
+A-0129,FOOD,,,,AS48,request,KB-FOOD-01,,,
+A-0130,UMU,,,,AS49,request,KB-UMU-04,,,
+A-0131,UMU,,,,AS49,request,KB-UMU-04,lowercase,,
+A-0132,IT,,,,AS39,complaint,,,Корпус 1,525
+A-0133,IT,,,,AS39,complaint,,ambiguous_building,,113
+A-0134,FOOD,,,,AS48,request,KB-FOOD-01,,,
+A-0135,AHCH,,,,AS37,complaint,,,Корпус 2,
+A-0136,IT,,,,AS44,complaint,,,Корпус 3,516
+A-0137,UNKNOWN,,,,,unknown,,vague,,
+A-0138,IT,,,,AS02,complaint,,no_location,,
+A-0139,LIB,,,,AS38,complaint,,,,
+A-0140,IT,,,,AS32,complaint,,,Корпус 3,521
+A-0141,LIB,,,,AS50,question,KB-LIB-02,,,
+A-0142,AHCH,P03,I08,Нет отопления в главном корпусе,,complaint,,,Корпус 1,214
+A-0143,AHCH,P03,I08,Нет отопления в главном корпусе,,complaint,,ambiguous_building,,214
+A-0144,AHCH,P03,I09,Нет отопления в главном корпусе,,complaint,,,Корпус 1,
+A-0145,AHCH,P03,I09,Нет отопления в главном корпусе,,complaint,,,Корпус 1,
+A-0146,AHCH,P03,I07,Нет отопления в главном корпусе,,complaint,,,Корпус 1,112
+A-0147,AHCH,P03,I09,Нет отопления в главном корпусе,,complaint,,,Корпус 1,
+A-0148,IT,,,,AS32,complaint,,ambiguous_building,,213
+A-0149,AHCH,P03,I07,Нет отопления в главном корпусе,,complaint,,,Корпус 1,112
+A-0150,DEK,,,,AS04,request,KB-DEK-02,,,
+A-0151,AHCH,,,,AS43,complaint,,,Корпус 2,
+A-0152,AHCH,P03,I08,Нет отопления в главном корпусе,,complaint,,no_location,,
+A-0153,DORM,,,,AS08,complaint,,,Общежитие №3,
+A-0154,AHCH,P03,I08,Нет отопления в главном корпусе,,complaint,,no_location;pii,,
+A-0155,AHCH,,,,AS27,complaint,,,Корпус 3,
+A-0156,DEK,,,,AS46,question,KB-DEK-01,,,
+A-0157,UMU,,,,AS34,request,KB-UMU-02,,,
+A-0158,LIB,,,,AS30,question,KB-LIB-02,,,
+A-0159,AHCH,,,,AS29,complaint,,,Корпус 4,
+A-0160,DEK,,,,AS04,request,KB-DEK-02,typo,,
+A-0161,AHCH,P03,I07,Нет отопления в главном корпусе,,complaint,,,Корпус 1,112
+A-0162,AHCH,P03,I07,Нет отопления в главном корпусе,,complaint,,,Корпус 1,
+A-0163,DEK,P09,I15,Задержка выдачи справок,,complaint,,,,
+A-0164,DEK,,,,AS20,question,KB-DEK-03,,,
+A-0165,FIN,,,,AS51,question,KB-FIN-03,personal,,
+A-0166,AHCH,P03,I09,Нет отопления в главном корпусе,,complaint,,no_location,,
+A-0167,AHCH,P03,I07,Нет отопления в главном корпусе,,complaint,,,Корпус 1,112
+A-0168,FIN,,,,AS13,question,KB-FIN-03,,,
+A-0169,UMU,,,,AS06,complaint,,,Корпус 6,111
+A-0170,AHCH,,,,AS29,complaint,,,Корпус 3,
+A-0171,DORM,,,,AS52,question,KB-DORM-01,,,
+A-0172,DORM,,,,AS10,complaint,,,Общежитие №3,
+A-0173,AHCH,,,,AS43,complaint,,,Корпус 4,
+A-0174,FOOD,,,,AS12,complaint,,,Корпус 1,
+A-0175,SEC,,,,AS25,complaint,,,Корпус 6,
+A-0176,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,slang,Корпус 3,
+A-0177,AHCH,,,,AS31,complaint,,,Корпус 5,
+A-0178,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,slang,Корпус 3,305
+A-0179,AHCH,,,,AS27,complaint,,,Корпус 2,
+A-0180,IT,P10,I16,Нет сети в ауд. 305 корпуса 5,,complaint,,false_friend,Корпус 5,305
+A-0181,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,,Столовая (корпус 1),
+A-0182,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,typo,Корпус 3,305
+A-0183,IT,P10,I16,Нет сети в ауд. 305 корпуса 5,,complaint,,false_friend,Корпус 5,
+A-0184,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,pii,Корпус 3,305
+A-0185,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,mixed;ambiguous_building;slang;typo,,305
+A-0186,IT,P10,I16,Нет сети в ауд. 305 корпуса 5,,complaint,,false_friend,Корпус 5,305
+A-0187,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,305
+A-0188,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,305
+A-0189,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,305
+A-0190,IT,P01,I01,Нестабильная сеть в корпусе 3,,complaint,,lowercase;typo,Корпус 3,
+A-0191,IT,,,,AS39,complaint,,ambiguous_building,,413
+A-0192,UNKNOWN,,,,,unknown,,vague,,
+A-0193,AHCH,,,,AS27,complaint,,,Корпус 5,
+A-0194,IT,P11,I17,Не работает проектор в ауд. 305 корпуса 3,,complaint,,false_friend;no_location,,
+A-0195,IT,P11,I17,Не работает проектор в ауд. 305 корпуса 3,,complaint,,false_friend,Корпус 3,305
+A-0196,IT,P11,I17,Не работает проектор в ауд. 305 корпуса 3,,complaint,,false_friend,Корпус 3,305
+A-0197,UNKNOWN,,,,,unknown,,vague,Корпус 4,
+A-0198,LIB,,,,AS50,question,KB-LIB-02,lowercase,,
+A-0199,UMU,,,,AS11,question,KB-UMU-01,,,
+A-0200,IT,P01,I02,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,
+A-0201,IT,,,,AS53,request,KB-IT-02,,,
+A-0202,IT,P01,I02,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,312
+A-0203,IT,P01,I02,Нестабильная сеть в корпусе 3,,complaint,,no_location,,
+A-0204,IT,P01,I02,Нестабильная сеть в корпусе 3,,complaint,,no_location,,
+A-0205,IT,P01,I02,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,312
+A-0206,IT,P01,I02,Нестабильная сеть в корпусе 3,,complaint,,slang,Корпус 3,312
+A-0207,UMU,,,,AS36,question,KB-UMU-03,lowercase,,
+A-0208,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,,Столовая (корпус 1),
+A-0209,UMU,,,,AS11,question,KB-UMU-01,,,
+A-0210,AHCH,,,,AS26,complaint,,,Корпус 1,223
+A-0211,FOOD,P06,I12,Очереди в столовой главного корпуса,,complaint,,lowercase,,
+A-0212,IT,,,,AS09,complaint,,,,
+A-0213,IT,,,,AS03,complaint,,ambiguous_building,,329
+A-0214,AHCH,,,,AS26,complaint,,,Корпус 1,106
+A-0215,DORM,P05,I11,Нет горячей воды в общежитии №2,,complaint,,typo,Общежитие №2,
+A-0216,IT,P01,I04,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,
+A-0217,DORM,P05,I11,Нет горячей воды в общежитии №2,,complaint,,lowercase,Общежитие №2,
+A-0218,FIN,,,,AS19,request,KB-FIN-01,,,
+A-0219,AHCH,,,,AS23,complaint,,,Корпус 4,
+A-0220,DEK,,,,AS54,question,,no_answer;pii,,
+A-0221,IT,P01,I04,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,
+A-0222,AHCH,,,,AS23,complaint,,,Корпус 2,522
+A-0223,IT,P01,I03,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,
+A-0224,IT,P01,I03,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,318
+A-0225,IT,P01,I04,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,
+A-0226,IT,P01,I03,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,318
+A-0227,IT,P01,I03,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,
+A-0228,IT,P01,I03,Нестабильная сеть в корпусе 3,,complaint,,no_location,,
+A-0229,DORM,P05,I11,Нет горячей воды в общежитии №2,,complaint,,,Общежитие №2,
+A-0230,DEK,P09,I15,Задержка выдачи справок,,complaint,,lowercase,,
+A-0231,AHCH,,,,AS21,complaint,,,Корпус 4,428
+A-0232,DORM,P05,I11,Нет горячей воды в общежитии №2,,complaint,,,Общежитие №2,
+A-0233,IT,P01,I04,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,
+A-0234,AHCH,,,,AS37,complaint,,ambiguous_building,,216
+A-0235,DORM,P05,I11,Нет горячей воды в общежитии №2,,complaint,,no_location,,
+A-0236,DORM,P05,I11,Нет горячей воды в общежитии №2,,complaint,,,Общежитие №2,
+A-0237,DORM,P05,I11,Нет горячей воды в общежитии №2,,complaint,,typo,Общежитие №2,
+A-0238,DORM,,,,AS08,complaint,,slang,Общежитие №2,
+A-0239,DEK,,,,AS55,question,KB-DEK-04,typo,,
+A-0240,AHCH,,,,AS26,complaint,,,Корпус 1,223
+A-0241,IT,,,,AS53,request,KB-IT-02,pii,,
+A-0242,IT,P02,I06,Сбой UComplex,,complaint,,slang,,
+A-0243,SEC,,,,AS42,question,KB-SEC-01,,,
+A-0244,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0245,IT,,,,AS44,complaint,,lowercase,Корпус 1,228
+A-0246,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0247,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0248,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0249,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0250,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0251,IT,P02,I06,Сбой UComplex,,complaint,,slang;lowercase,,
+A-0252,IT,P02,I06,Сбой UComplex,,complaint,,pii,,
+A-0253,IT,P02,I06,Сбой UComplex,,complaint,,lowercase,,
+A-0254,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0255,IT,P02,I06,Сбой UComplex,,complaint,,lowercase,,
+A-0256,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0257,IT,P02,I06,Сбой UComplex,,complaint,,,,
+A-0258,IT,,,,AS44,complaint,,ambiguous_building,,116
+A-0259,AHCH,,,,AS43,complaint,,,Корпус 2,
+A-0260,DORM,,,,AS52,question,KB-DORM-01,,,
+A-0261,UMU,,,,AS11,question,KB-UMU-01,lowercase,,
+A-0262,IT,,,,AS09,complaint,,slang,,
+A-0263,AHCH,,,,AS23,complaint,,no_location,,
+A-0264,UNKNOWN,,,,,unknown,,vague,,
+A-0265,DEK,,,,AS56,question,KB-DEK-02,,,
+A-0266,UMU,,,,AS06,complaint,,no_location,,
+A-0267,DEK,,,,AS54,question,,no_answer;typo,,
+A-0268,LIB,,,,AS38,complaint,,,,
+A-0269,UMU,,,,AS36,question,KB-UMU-03,,,
+A-0270,FIN,,,,AS51,question,KB-FIN-03,personal;pii,,
+A-0271,IT,P01,I05,Нестабильная сеть в корпусе 3,,complaint,,recurrence,Корпус 3,305
+A-0272,IT,P01,I05,Нестабильная сеть в корпусе 3,,complaint,,recurrence,Корпус 3,305
+A-0273,IT,,,,AS09,complaint,,,,
+A-0274,IT,P01,I05,Нестабильная сеть в корпусе 3,,complaint,,recurrence,Корпус 3,305
+A-0275,IT,P01,I05,Нестабильная сеть в корпусе 3,,complaint,,recurrence,Корпус 3,305
+A-0276,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,,,
+A-0277,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,,,
+A-0278,FIN,,,,AS01,question,KB-FIN-03,personal;pii,,
+A-0279,FOOD,,,,AS12,complaint,,,Корпус 6,
+A-0280,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,lowercase,,
+A-0281,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,,,
+A-0282,UMU,,,,AS36,question,KB-UMU-03,lowercase,,
+A-0283,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,lowercase;typo,,
+A-0284,DEK,,,,AS47,question,KB-DEK-05,,,
+A-0285,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,typo;pii,,
+A-0286,DORM,,,,AS08,complaint,,,Общежитие №2,
+A-0287,AHCH,,,,AS17,complaint,,,Корпус 1,
+A-0288,LIB,,,,AS30,question,KB-LIB-02,typo,,
+A-0289,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,,,
+A-0290,LIB,,,,AS38,complaint,,,,
+A-0291,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,,,
+A-0292,IT,,,,AS32,complaint,,,Корпус 6,201
+A-0293,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,,,
+A-0294,SEC,P07,I13,Не работают турникеты в корпусе 2,,complaint,,,Корпус 2,
+A-0295,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,,,
+A-0296,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,typo,,
+A-0297,SEC,P07,I13,Не работают турникеты в корпусе 2,,complaint,,,Корпус 2,
+A-0298,IT,,,,AS40,question,KB-IT-01,lowercase,,
+A-0299,AHCH,,,,AS27,complaint,,,Корпус 4,
+A-0300,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,typo,,
+A-0301,SEC,P07,I13,Не работают турникеты в корпусе 2,,complaint,,typo,Корпус 2,
+A-0302,SEC,P07,I13,Не работают турникеты в корпусе 2,,complaint,,,Корпус 2,
+A-0303,AHCH,,,,AS29,complaint,,,Корпус 1,
+A-0304,SEC,P07,I13,Не работают турникеты в корпусе 2,,complaint,,,Корпус 2,
+A-0305,FIN,P04,I10,Задержка стипендии за ноябрь,,complaint,,typo,,
+A-0306,SEC,P07,I13,Не работают турникеты в корпусе 2,,complaint,,typo,Корпус 2,
+A-0307,IT,,,,AS32,complaint,,ambiguous_building,,322
+A-0308,DEK,,,,AS07,question,KB-DEK-01,,,
+A-0309,AHCH,,,,AS17,complaint,,typo,Корпус 4,
+A-0310,UMU,,,,AS34,request,KB-UMU-02,,,
+A-0311,AHCH,,,,AS05,complaint,,,Корпус 5,319
+A-0312,DEK,,,,AS56,question,KB-DEK-02,lowercase,,
+A-0313,IT,,,,AS02,complaint,,lowercase,Корпус 1,429
+A-0314,DEK,,,,AS55,question,KB-DEK-04,,,
+A-0315,AHCH,,,,AS37,complaint,,pii,Корпус 2,424
+A-0316,LIB,,,,AS38,complaint,,,,
+A-0317,AHCH,,,,AS29,complaint,,,Корпус 4,

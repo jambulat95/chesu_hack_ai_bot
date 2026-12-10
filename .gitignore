@@ -1,0 +1,12 @@
+# окружение
+.venv/
+__pycache__/
+*.pyc
+
+# предсказания, метрики, кэши эмбеддингов и LLM, логи (пересоздаются)
+out/
+
+# системное
+.DS_Store
+.env
+.claude/settings.local.json

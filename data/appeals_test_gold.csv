@@ -1,0 +1,151 @@
+id,department_id,problem_id,incident_id,problem_title,topic_id,intent,kb_doc,tricky,loc_building,loc_room
+T-0001,UNKNOWN,,,,,unknown,,vague,Корпус 2,
+T-0002,DEK,,,,TS01,question,KB-DEK-04,lowercase,,
+T-0003,FOOD,,,,TS02,complaint,,,Столовая (корпус 4),
+T-0004,FOOD,,,,TS03,complaint,,,,
+T-0005,UNKNOWN,,,,,unknown,,vague,,
+T-0006,AHCH,,,,TS04,complaint,,,Корпус 4,
+T-0007,IT,,,,TS05,complaint,,,,
+T-0008,AHCH,,,,TS06,complaint,,,Корпус 3,
+T-0009,AHCH,,,,TS07,complaint,,,Корпус 5,414
+T-0010,IT,,,,TS08,complaint,,,Корпус 5,116
+T-0011,AHCH,,,,TS09,complaint,,,Корпус 5,501
+T-0012,DORM,TP06,TI08,Очередь на заселение в общежитие,,complaint,,,,
+T-0013,FIN,,,,TS10,question,KB-FIN-01,personal;pii,,
+T-0014,FIN,,,,TS10,question,KB-FIN-01,personal,,
+T-0015,DORM,TP06,TI08,Очередь на заселение в общежитие,,complaint,,,,
+T-0016,AHCH,,,,TS06,complaint,,,Корпус 4,
+T-0017,DORM,TP06,TI08,Очередь на заселение в общежитие,,complaint,,,,
+T-0018,DORM,,,,TS11,complaint,,,Общежитие №1,355
+T-0019,AHCH,,,,TS07,complaint,,ambiguous_building,,319
+T-0020,IT,,,,TS12,question,KB-IT-01,,,
+T-0021,DORM,TP06,TI08,Очередь на заселение в общежитие,,complaint,,,,
+T-0022,FOOD,,,,TS02,complaint,,,Столовая (корпус 4),
+T-0023,SEC,,,,TS13,complaint,,no_location;lowercase,,
+T-0024,DORM,TP06,TI08,Очередь на заселение в общежитие,,complaint,,,,
+T-0025,SEC,,,,TS14,complaint,,typo,Общежитие №2,
+T-0026,IT,,,,TS15,request,KB-IT-03,ambiguous_building,,226
+T-0027,DORM,TP06,TI08,Очередь на заселение в общежитие,,complaint,,lowercase,,
+T-0028,FOOD,,,,TS02,complaint,,,Столовая (корпус 4),
+T-0029,UMU,,,,TS16,question,KB-UMU-01,,,
+T-0030,UMU,,,,TS17,request,KB-UMU-05,lowercase;pii,,
+T-0031,AHCH,,,,TS18,complaint,,,,
+T-0032,FIN,,,,TS10,question,KB-FIN-01,personal;typo,,
+T-0033,IT,,,,TS05,complaint,,,,
+T-0034,FIN,,,,TS19,question,KB-FIN-02,,,
+T-0035,IT,TP02,TI02,Нет Wi-Fi в научной библиотеке,,complaint,,,Научная библиотека,
+T-0036,IT,TP02,TI02,Нет Wi-Fi в научной библиотеке,,complaint,,,Научная библиотека,
+T-0037,IT,TP02,TI02,Нет Wi-Fi в научной библиотеке,,complaint,,typo,Научная библиотека,
+T-0038,IT,TP02,TI02,Нет Wi-Fi в научной библиотеке,,complaint,,no_location,,
+T-0039,IT,TP02,TI02,Нет Wi-Fi в научной библиотеке,,complaint,,,Научная библиотека,
+T-0040,IT,TP02,TI02,Нет Wi-Fi в научной библиотеке,,complaint,,,Научная библиотека,
+T-0041,SEC,,,,TS13,complaint,,typo,Корпус 3,
+T-0042,AHCH,,,,TS04,complaint,,,Корпус 4,
+T-0043,DEK,,,,TS20,question,,no_answer,,
+T-0044,LIB,,,,TS21,request,KB-LIB-01,slang,,
+T-0045,SEC,,,,TS22,complaint,,,Корпус 6,
+T-0046,FIN,TP04,TI04,Задержка материальной помощи,,complaint,,pii,,
+T-0047,DORM,,,,TS11,complaint,,lowercase,Общежитие №1,475
+T-0048,AHCH,,,,TS18,complaint,,,,
+T-0049,AHCH,,,,TS09,complaint,,pii,Корпус 1,116
+T-0050,SEC,,,,TS22,complaint,,,Корпус 4,
+T-0051,FIN,TP04,TI04,Задержка материальной помощи,,complaint,,pii,,
+T-0052,LIB,,,,TS23,question,KB-LIB-01,,,
+T-0053,FIN,TP04,TI04,Задержка материальной помощи,,complaint,,,,
+T-0054,AHCH,,,,TS24,complaint,,,Корпус 2,
+T-0055,UMU,,,,TS17,request,KB-UMU-05,,,
+T-0056,FIN,TP04,TI04,Задержка материальной помощи,,complaint,,,,
+T-0057,IT,,,,TS15,request,KB-IT-03,,Корпус 2,417
+T-0058,LIB,,,,TS21,request,KB-LIB-01,,,
+T-0059,IT,,,,TS08,complaint,,,Корпус 6,511
+T-0060,FIN,TP04,TI04,Задержка материальной помощи,,complaint,,,,
+T-0061,DEK,,,,TS01,question,KB-DEK-04,typo,,
+T-0062,SEC,,,,TS13,complaint,,,Корпус 1,
+T-0063,AHCH,,,,TS18,complaint,,slang,,
+T-0064,AHCH,TP09,TI12,Протекает крыша в корпусе 6,,complaint,,lowercase,Корпус 6,407
+T-0065,AHCH,TP09,TI11,Протекает крыша в корпусе 6,,complaint,,,Корпус 6,401
+T-0066,AHCH,TP09,TI11,Протекает крыша в корпусе 6,,complaint,,lowercase,Корпус 6,401
+T-0067,AHCH,TP09,TI11,Протекает крыша в корпусе 6,,complaint,,,Корпус 6,401
+T-0068,AHCH,TP09,TI12,Протекает крыша в корпусе 6,,complaint,,,Корпус 6,407
+T-0069,AHCH,,,,TS07,complaint,,lowercase,Корпус 1,118
+T-0070,DORM,,,,TS25,complaint,,pii,Общежитие №2,
+T-0071,SEC,,,,TS22,complaint,,,Корпус 3,
+T-0072,FOOD,,,,TS02,complaint,,,Столовая (корпус 4),
+T-0073,SEC,,,,TS13,complaint,,,Корпус 5,
+T-0074,AHCH,,,,TS04,complaint,,,Корпус 2,
+T-0075,UMU,,,,TS26,question,KB-UMU-02,lowercase,,
+T-0076,SEC,,,,TS27,question,,no_answer;lowercase;typo,,
+T-0077,UMU,,,,TS17,request,KB-UMU-05,,,
+T-0078,IT,,,,TS15,request,KB-IT-03,no_location;typo,,
+T-0079,AHCH,TP05,TI05,Отключение электричества в корпусе 5,,complaint,,no_location;typo,,
+T-0080,AHCH,TP05,TI07,Отключение электричества в корпусе 5,,complaint,,typo,Корпус 5,
+T-0081,IT,TP07,TI09,Нет сети в ауд. 210 корпуса 2,,complaint,,false_friend;pii,Корпус 2,210
+T-0082,IT,TP07,TI09,Нет сети в ауд. 210 корпуса 2,,complaint,,false_friend,Корпус 2,
+T-0083,AHCH,TP05,TI06,Отключение электричества в корпусе 5,,complaint,,no_location,,
+T-0084,IT,TP07,TI09,Нет сети в ауд. 210 корпуса 2,,complaint,,false_friend;typo,Корпус 2,210
+T-0085,AHCH,TP05,TI07,Отключение электричества в корпусе 5,,complaint,,,Корпус 5,
+T-0086,AHCH,TP05,TI05,Отключение электричества в корпусе 5,,complaint,,no_location,,
+T-0087,AHCH,TP05,TI05,Отключение электричества в корпусе 5,,complaint,,lowercase;typo,Корпус 5,
+T-0088,AHCH,TP05,TI06,Отключение электричества в корпусе 5,,complaint,,,Корпус 5,415
+T-0089,IT,TP07,TI09,Нет сети в ауд. 210 корпуса 2,,complaint,,false_friend,Корпус 2,210
+T-0090,IT,TP07,TI09,Нет сети в ауд. 210 корпуса 2,,complaint,,false_friend;slang;lowercase,Корпус 2,210
+T-0091,LIB,,,,TS23,question,KB-LIB-01,,,
+T-0092,SEC,,,,TS27,question,,no_answer,,
+T-0093,DORM,,,,TS25,complaint,,,Общежитие №3,
+T-0094,IT,,,,TS08,complaint,,,Корпус 2,
+T-0095,SEC,,,,TS14,complaint,,,Общежитие №2,
+T-0096,AHCH,,,,TS07,complaint,,,Корпус 2,317
+T-0097,AHCH,,,,TS09,complaint,,ambiguous_building;lowercase,,523
+T-0098,DEK,,,,TS20,question,,no_answer;lowercase,,
+T-0099,AHCH,,,,TS09,complaint,,lowercase,Корпус 4,108
+T-0100,SEC,TP10,TI13,Не работает СКУД в общежитии №1,,complaint,,,Общежитие №1,
+T-0101,SEC,TP10,TI13,Не работает СКУД в общежитии №1,,complaint,,no_location,,
+T-0102,SEC,TP10,TI13,Не работает СКУД в общежитии №1,,complaint,,,Общежитие №1,
+T-0103,SEC,TP10,TI13,Не работает СКУД в общежитии №1,,complaint,,,,
+T-0104,UMU,,,,TS16,question,KB-UMU-01,slang,,
+T-0105,SEC,,,,TS14,complaint,,typo,Общежитие №2,
+T-0106,IT,TP08,TI10,Нет сети в ауд. 210 корпуса 6,,complaint,,false_friend,Корпус 6,
+T-0107,IT,TP08,TI10,Нет сети в ауд. 210 корпуса 6,,complaint,,false_friend;lowercase,Корпус 6,210
+T-0108,IT,TP08,TI10,Нет сети в ауд. 210 корпуса 6,,complaint,,false_friend;typo,Корпус 6,
+T-0109,UMU,,,,TS16,question,KB-UMU-01,,,
+T-0110,AHCH,,,,TS24,complaint,,ambiguous_building,,507
+T-0111,FIN,,,,TS10,question,KB-FIN-01,personal,,
+T-0112,IT,,,,TS12,question,KB-IT-01,,,
+T-0113,AHCH,TP01,TI01,Не работает лифт в корпусе 4,,complaint,,,Корпус 4,
+T-0114,AHCH,TP01,TI01,Не работает лифт в корпусе 4,,complaint,,,Корпус 4,
+T-0115,AHCH,TP01,TI01,Не работает лифт в корпусе 4,,complaint,,lowercase,Корпус 4,
+T-0116,IT,,,,TS15,request,KB-IT-03,ambiguous_building,,406
+T-0117,AHCH,TP01,TI01,Не работает лифт в корпусе 4,,complaint,,,Корпус 4,
+T-0118,AHCH,TP01,TI01,Не работает лифт в корпусе 4,,complaint,,,Корпус 4,
+T-0119,DORM,,,,TS11,complaint,,,Общежитие №1,261
+T-0120,AHCH,TP01,TI01,Не работает лифт в корпусе 4,,complaint,,lowercase,Корпус 4,
+T-0121,AHCH,TP01,TI01,Не работает лифт в корпусе 4,,complaint,,pii,Корпус 4,
+T-0122,DEK,,,,TS20,question,,no_answer,,
+T-0123,IT,,,,TS08,complaint,,ambiguous_building,,102
+T-0124,AHCH,,,,TS06,complaint,,,Корпус 4,
+T-0125,UMU,,,,TS17,request,KB-UMU-05,lowercase,,
+T-0126,DORM,,,,TS25,complaint,,,Общежитие №1,
+T-0127,AHCH,,,,TS06,complaint,,typo,Корпус 5,
+T-0128,UMU,TP11,TI14,Нет графика пересдач,,complaint,,pii,,
+T-0129,IT,TP03,TI03,Оценки не отображаются в UComplex,,complaint,,,,
+T-0130,UMU,TP11,TI14,Нет графика пересдач,,complaint,,lowercase,,
+T-0131,IT,TP03,TI03,Оценки не отображаются в UComplex,,complaint,,lowercase,,
+T-0132,IT,TP03,TI03,Оценки не отображаются в UComplex,,complaint,,,,
+T-0133,IT,TP03,TI03,Оценки не отображаются в UComplex,,complaint,,,,
+T-0134,IT,TP03,TI03,Оценки не отображаются в UComplex,,complaint,,lowercase,,
+T-0135,IT,TP03,TI03,Оценки не отображаются в UComplex,,complaint,,slang;lowercase;pii,,
+T-0136,UMU,TP11,TI14,Нет графика пересдач,,complaint,,,,
+T-0137,DEK,,,,TS20,question,,no_answer,,
+T-0138,DORM,,,,TS11,complaint,,,Общежитие №1,140
+T-0139,UMU,TP11,TI14,Нет графика пересдач,,complaint,,,,
+T-0140,AHCH,,,,TS24,complaint,,,Корпус 5,319
+T-0141,SEC,,,,TS14,complaint,,,Общежитие №1,
+T-0142,IT,TP03,TI03,Оценки не отображаются в UComplex,,complaint,,,,
+T-0143,FOOD,,,,TS03,complaint,,,,
+T-0144,IT,TP03,TI03,Оценки не отображаются в UComplex,,complaint,,lowercase,,
+T-0145,UMU,,,,TS26,question,KB-UMU-02,,,
+T-0146,DORM,,,,TS25,complaint,,,Общежитие №3,
+T-0147,UMU,TP11,TI14,Нет графика пересдач,,complaint,,,,
+T-0148,UMU,TP11,TI14,Нет графика пересдач,,complaint,,,,
+T-0149,AHCH,,,,TS04,complaint,,lowercase,Корпус 6,
+T-0150,FIN,,,,TS19,question,KB-FIN-02,,,
