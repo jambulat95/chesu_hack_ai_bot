@@ -22,6 +22,8 @@ import csv
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import re
+
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,6 +44,32 @@ def precedent_kind(p: dict) -> str:
     if loc.startswith("корпус"):
         return "корпус"
     return ""
+
+
+# Место в тексте прецедента. У обращений место вырезается перед эмбеддингом (location.strip_location), а у прецедента
+# оно оставалось («Нет интернета на этажах общежития») — и сетевая жалоба из корпуса тянулась к прецеденту общежития
+# не по сути, а из-за слова. Проверено 11.12 на dev — ХУЖЕ, по умолчанию выключено (флаг --strip для абляции):
+# короткие тексты («Нет Wi-Fi. Нет интернета») становятся общими и притягивают всё подряд: без запрета по типу
+# сеть в корпусе → PR-007 с 0.88 (с местом было 0.71), с запретом честных «не найдено» 14/18 вместо 16/18.
+# Место прецедента — его отличительный признак внутри отдела, запрет «корпус ≠ общежитие» остаётся.
+# «места в общежитии» (заселение) — суть, а не место: не трогаем. Колонку location не трогаем: она для запрета по типу.
+_PLACE_RES = [   # только обстоятельства места; «между этажами», «одна аудитория», «в столовой» — суть, не трогаем
+    r"(?i)(?<!места)\s+(?:в|во)\s+(?:вс[её]м\s+)?(?:общежитии|корпусе)\b",
+    r"(?i)\s+на\s+(?:вс[её]х\s+|верхн\w+\s+)?этаж(?:е|ах)\b(?:\s+общежития)?",
+    r"(?i)\s+в\s+(?:нескольких\s+|лекционной\s+)?аудитори(?:и|ях)\b(?:\s+(?:\d+\s+этажа|корпуса))?",
+]
+
+
+def strip_place(text: str) -> str:
+    t = text
+    for r in _PLACE_RES:
+        t = re.sub(r, "", t)
+    return re.sub(r"\s{2,}", " ", t).strip()
+
+
+def precedent_text(p: dict, strip: bool = False) -> str:
+    t = f"{p['title']}. {p['summary']}"
+    return strip_place(t) if strip else t
 
 
 def group_kind(kinds) -> str:
@@ -86,7 +114,8 @@ class PrecedentMatch:
 
 class PrecedentIndex:
     def __init__(self, embedder, precedents: list[dict] | None = None, regulations: list[dict] | None = None,
-                 threshold: float = THRESHOLD, reg_threshold: float = REG_THRESHOLD):
+                 threshold: float = THRESHOLD, reg_threshold: float = REG_THRESHOLD, strip: bool = False,
+                 kind_penalty: float = KIND_PENALTY):
         self.embedder = embedder
         self.precedents = precedents if precedents is not None else _read(DATA / "precedents.csv")
         self.regulations = regulations if regulations is not None else _read(DATA / "regulations.csv")
@@ -94,7 +123,8 @@ class PrecedentIndex:
         self.reg_threshold = reg_threshold
         self.reg_by_id = {r["regulation_id"]: r for r in self.regulations}
         self.kinds = [precedent_kind(p) for p in self.precedents]
-        self.P = embedder.encode([f"{p['title']}. {p['summary']}" for p in self.precedents])
+        self.kind_penalty = kind_penalty
+        self.P = embedder.encode([precedent_text(p, strip) for p in self.precedents])
         self.R = embedder.encode([f"{r['title']}. {r['text']}" for r in self.regulations])
 
     @staticmethod
@@ -112,7 +142,7 @@ class PrecedentIndex:
             return PrecedentMatch(False, regulation=self._regulation(q, department_id, None),
                                   reason=f"в архиве нет прецедентов отдела {department_id}")
         s = self.P[idx] @ q
-        s = s - KIND_PENALTY * np.array([(gk, self.kinds[k]) in KIND_CONFLICT for k in idx])
+        s = s - self.kind_penalty * np.array([(gk, self.kinds[k]) in KIND_CONFLICT for k in idx])
         order = np.argsort(-s)[:TOP_K]
         alts = [(self.precedents[idx[o]]["precedent_id"], float(s[o])) for o in order]
         best, score = self.precedents[idx[order[0]]], float(s[order[0]])
@@ -152,6 +182,8 @@ def _main():
     ap.add_argument("--split", default="dev")
     ap.add_argument("--grid", action="store_true")
     ap.add_argument("--errors", action="store_true")
+    ap.add_argument("--strip", action="store_true", help="вырезать место из текста прецедента (абляция, хуже)")
+    ap.add_argument("--no-kind", action="store_true", help="без запрета «корпус ≠ общежитие»")
     a = ap.parse_args()
 
     df = load_appeals(DATA / f"appeals_{a.split}.csv")
@@ -170,7 +202,7 @@ def _main():
             groups[(g["problem_id"] or g["topic_id"], g["department_id"])].append(k)
 
     def run(th, verbose=False):
-        idx = PrecedentIndex(emb, threshold=th)
+        idx = PrecedentIndex(emb, threshold=th, strip=a.strip, kind_penalty=0.0 if a.no_kind else KIND_PENALTY)
         hit = miss_found = wrong = none_ok = none_bad = 0
         n_pos = n_neg = 0
         for (key, dep), ms in sorted(groups.items()):
