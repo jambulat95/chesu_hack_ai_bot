@@ -11,6 +11,10 @@
 Повтор после починки:  маркер «снова / опять / уже чинили» у инцидента и более ранний инцидент той же проблемы
                        в том же месте. Отдельно history_here: в этом же месте есть закрытый прецедент из архива
                        (аудитория = аудитория, иначе здание = здание) — подсказка, на приоритет не влияет.
+Возможна общая причина (T06b): похожие проблемы в РАЗНЫХ зданиях не склеиваются (запрет по зданию), но если у них
+                       одна суть (средняя похожесть ≥ порога группировки), один отдел и одновременные всплески
+                       (инциденты из ≥ 2 обращений, начала в пределах CONCURRENT_DAYS) — отдельная гипотеза
+                       «возможна общая причина» со ссылками на карточки. Масштабы не суммируются, карточки не меняются.
 Приоритет = объём × свежесть × охват × повтор (компоненты сохраняются — видно, откуда число).
 Проверка кодом: ID существуют, цитаты дословно есть в исходнике, отдел из справочника, прецедент и регламент
 существуют; не прошло → needs_review + список замечаний.
@@ -35,6 +39,7 @@ SAME_PLACE_MAX = 3          # сколько «то же место, друга�
 BLOCKED_MAX = 3
 FRESH_DAYS = 30.0           # свежесть: 1 — сегодня, 0 — месяц назад и старше
 PRIORITY_HIGH, PRIORITY_MED = 15.0, 6.0
+CONCURRENT_DAYS = 3.0       # общая причина: всплески в разных зданиях начались не дальше чем через 3 дня
 REPEAT_RE = re.compile(r"(?i)\b(?:снова|опять|ещё\s+раз|еще\s+раз|повторно|уже\s+(?:чинили|ремонтировали|жаловал\w*|писал\w*)"
                        r"|как\s+и\s+(?:в\s+прошлый\s+раз|\w+\s+назад)|(?:второй|третий|в\s+который)\s+раз)\b")
 NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
@@ -327,6 +332,97 @@ def build_cards(result: dict, V: np.ndarray, params, extractions=None, llm=None)
     return cards
 
 
+def common_causes(cards: list[dict], appeals: list[dict], V: np.ndarray, threshold: float) -> list[dict]:
+    """Гипотезы «возможна общая причина»: пары карточек → компоненты связности. Карточкам добавляется ссылка
+    card["common_cause"] (или None). Склейки нет: масштаб каждой карточки прежний."""
+    pos = {a["id"]: k for k, a in enumerate(appeals)}
+
+    def gap_text(d):
+        m = round(d * 1440)
+        return f"{m} мин" if m < 60 else f"{m // 60} ч" if m < 1440 else f"{d:.1f} дн.".replace(".0 ", " ")
+
+    def bursts(c):
+        return [(datetime.strptime(i["start"], "%Y-%m-%d %H:%M"), i) for i in c["incidents"] if i["n"] >= 2 and i["start"]]
+
+    edges = {}
+    for x in range(len(cards)):
+        for y in range(x + 1, len(cards)):
+            a, b = cards[x], cards[y]
+            if not (a["building"] and b["building"]) or a["building"] == b["building"] \
+                    or a["department_id"] != b["department_id"]:
+                continue
+            sim = float((V[[pos[i] for i in a["appeal_ids"]]] @ V[[pos[i] for i in b["appeal_ids"]]].T).mean())
+            if sim < threshold:
+                continue
+            pairs = [(abs((ta - tb).total_seconds()) / 86400, ia, ib) for ta, ia in bursts(a) for tb, ib in bursts(b)]
+            pairs = [q for q in pairs if q[0] <= CONCURRENT_DAYS]
+            if pairs:
+                gap, ia, ib = min(pairs, key=lambda q: q[0])
+                edges[(x, y)] = {"similarity": round(sim, 3), "gap_days": round(gap, 2), "gap_days_exact": gap,
+                                 "incidents": [ia["incident_id"], ib["incident_id"]],
+                                 "starts": [ia["start"], ib["start"]]}
+    # компоненты связности
+    parent = list(range(len(cards)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for x, y in edges:
+        parent[find(x)] = find(y)
+    comps = {}
+    for x, y in edges:
+        comps.setdefault(find(x), set()).update((x, y))
+
+    out = []
+    for c in cards:
+        c["common_cause"] = None
+    for members in sorted(comps.values(), key=lambda m: -sum(cards[i]["scale"]["appeals"] for i in m)):
+        ms = sorted(members, key=lambda i: -cards[i]["scale"]["appeals"])
+        cs = [cards[i] for i in ms]
+        ev = [{"problem_ids": [cards[x]["problem_id"], cards[y]["problem_id"]], **e}
+              for (x, y), e in edges.items() if x in members]
+        buildings = [c["building"] for c in cs]
+        start = min(s for e in ev for s in e["starts"])
+        sim_min = min(e["similarity"] for e in ev)
+        conf = "средняя" if len(cs) >= 3 else "низкая"
+        hid = f"H{len(out) + 1:02d}"
+        # шаблонное название: «суть — место» (LLM-название часто вписывает место внутрь фразы); место — отдельно
+        head = (cs[0].get("template_title") or cs[0]["title"]).split(" — ")[0]
+        reason = (f"похожая суть в разных зданиях ({', '.join(buildings)}): средняя похожесть "
+                  f"{', '.join(f'{e['similarity']:.2f}' for e in ev)} (порог группировки {threshold:.2f}), один отдел — "
+                  f"{cs[0]['department_name']}; всплески начались почти одновременно: "
+                  + "; ".join(f"{e['incidents'][0]} {e['starts'][0]} и {e['incidents'][1]} {e['starts'][1]} "
+                              f"(разница {gap_text(e['gap_days_exact'])})" for e in ev)
+                  + ". Карточки не объединены: разные здания объединять нельзя, общая причина — только гипотеза")
+        h = {
+            "hypothesis_id": hid,
+            "title": f"Возможна общая причина: {head[:1].lower() + head[1:]} — {', '.join(buildings)}",
+            "problem_ids": [c["problem_id"] for c in cs],
+            "buildings": buildings,
+            "department_id": cs[0]["department_id"], "department_name": cs[0]["department_name"],
+            "appeals_total": sum(c["scale"]["appeals"] for c in cs),
+            "since": start,
+            "confidence": conf,
+            "evidence": ev,
+            "reason": reason,
+            "recommendation": (f"{cs[0]['department_name']}: проверить общую для зданий инфраструктуру или поставщика "
+                               f"(сбои в зданиях {', '.join(buildings)} начались с разницей не больше "
+                               f"{gap_text(max(e['gap_days_exact'] for e in ev))}). Если причина общая — вести как одну задачу; "
+                               f"если нет — закрыть гипотезу, карточки остаются раздельными."),
+            "similarity_min": sim_min,
+        }
+        for e in ev:
+            e.pop("gap_days_exact")
+        out.append(h)
+        for c in cs:
+            c["common_cause"] = {"hypothesis_id": hid, "title": h["title"], "confidence": conf,
+                                 "other_problem_ids": [x for x in h["problem_ids"] if x != c["problem_id"]],
+                                 "reason": reason}
+    return out
+
+
 # ---------------------------------------------------------------- шаблоны
 
 
@@ -471,7 +567,10 @@ def _main():
     print(f"карточек {len(cards)}; требуют проверки {sum(c['needs_review'] for c in cards)}; "
           f"повтор после починки {sum(bool(c['repeat_after_fix']) for c in cards)}; "
           f"«здесь же уже закрывали» {sum(bool(c['history_here']) for c in cards)}; "
-          f"с «почему НЕ объединили» {sum(bool(c['why_not_merged']) for c in cards)}")
+          f"с «почему НЕ объединили» {sum(bool(c['why_not_merged']) for c in cards)}; "
+          f"«возможна общая причина» {len(res['common_causes'])}")
+    for h in res["common_causes"]:
+        print(json.dumps(h, ensure_ascii=False, indent=1))
     for c in cards[:a.show]:
         print(json.dumps({k: c[k] for k in ("problem_id", "title", "priority", "scale", "repeat_after_fix",
                                             "history_here", "why_merged", "why_not_merged", "recommendation",

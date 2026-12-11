@@ -245,13 +245,14 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
             blocked.append({"a": ref(la), "b": ref(lb), "similarity": round(s, 3), "reason": why})
 
     # Карточки проблем для руководства (T15): шаблон из фактов, LLM переписывает название и рекомендацию
-    cards = []
+    cards, common = [], []
     if lvl >= 1 and problems:
-        from unipulse.cards import build_cards
+        from unipulse.cards import build_cards, common_causes
         t0 = time.time()
         res0 = {"appeals": appeals, "problems": problems, "blocked": blocked}
         use_llm_c = extractions is not None and any(e.source != "rules" for e in extractions)
         cards = build_cards(res0, V, params, extractions, llm if use_llm_c else None)
+        common = common_causes(cards, appeals, V, params.threshold)  # T06b: гипотезы, без склейки
         timings["cards"] = time.time() - t0
 
     # Черновик ответа на каждое обращение (T15a): шаблон; LLM переписывает общую часть группы
@@ -277,7 +278,9 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
         "timings_sec": {k: round(v, 2) for k, v in timings.items()},
     }
     meta["n_cards_need_review"] = sum(c["needs_review"] for c in cards)
-    return {"meta": meta, "appeals": appeals, "problems": problems, "blocked": blocked, "cards": cards}
+    meta["n_common_causes"] = len(common)
+    return {"meta": meta, "appeals": appeals, "problems": problems, "blocked": blocked, "cards": cards,
+            "common_causes": common}
 
 
 def predictions(result: dict) -> list[dict]:

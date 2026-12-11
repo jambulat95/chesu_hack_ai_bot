@@ -8,7 +8,7 @@
 
 API (все ответы — JSON, только маскированный текст; формат данных — unipulse/ui_data.py):
   GET  /api/health                 статус: датасет, число обращений, стадия, время прогона
-  GET  /api/data                   данные для экранов {meta, departments, groups, problems, appeals}
+  GET  /api/data                   данные для экранов {meta, departments, groups, problems, appeals, common_causes}
   POST /api/appeal                 {text, building?, room?, date?} → новое обращение прогоняется вместе с датасетом:
                                    {appeal, group, problem, data_version}; дата по умолчанию — последняя в датасете + 1 ч
                                    (иначе «сегодня» далеко от демо-данных и штраф за время мешает привязке)
@@ -159,6 +159,11 @@ def explain_new(ui: dict, a: dict, g: dict, p: dict | None, before: list, text: 
         steps.append({"step": "Связь", "text": "одиночное обращение — похожих в том же месте и по сути нет", "detail": ""})
     if g.get("repeat_of"):
         steps.append({"step": "Повтор после починки", "text": g["repeat_of"]["reason"], "detail": ""})
+    cc = (p or {}).get("common_cause")
+    if cc:
+        steps.append({"step": "Возможна общая причина",
+                      "text": f"{cc['title'].removeprefix('Возможна общая причина: ')} (уверенность {cc['confidence']}, гипотеза {cc['hypothesis_id']}; "
+                              f"карточки не объединены)", "detail": cc["reason"]})
     # «Почему НЕ объединили» — только если в этом месте есть проблема крупнее той, куда попало обращение:
     # объясняем, почему оно не ушло в главную проблему места (ловушка «проектор в 305» ≠ сеть в 305)
     big = {x["problem_id"]: x["size"] for x in ui["problems"]}
@@ -271,7 +276,8 @@ class Handler(SimpleHTTPRequestHandler):
                 rows = export_rows(st)
             name = f"unipulse_{st.path.stem}"
             if fmt == "json":
-                data = json.dumps({"appeals": rows, "problems": st.ui["problems"]}, ensure_ascii=False, indent=1)
+                data = json.dumps({"appeals": rows, "problems": st.ui["problems"],
+                                   "common_causes": st.ui.get("common_causes", [])}, ensure_ascii=False, indent=1)
                 return self.send_file_bytes(data.encode("utf-8"), "application/json", f"{name}.json")
             if fmt in ("csv", "xlsx"):
                 import tempfile

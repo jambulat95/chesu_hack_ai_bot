@@ -169,6 +169,7 @@ def to_ui(res: dict, source: str = "") -> dict:
             "precedent": _prec(c.get("precedent")),
             "repeat": bool(c["repeat_after_fix"]), "repeat_after_fix": c["repeat_after_fix"],
             "history_here": c["history_here"],
+            "common_cause": c.get("common_cause"),
             "priority": c["priority"]["score"], "priority_level": c["priority"]["level"], "priority_detail": c["priority"],
             "why_merged": c["why_merged"], "why_not": c["why_not_merged"],
             "recommendation": c["recommendation"], "text_source": c["text_source"],
@@ -195,9 +196,11 @@ def to_ui(res: dict, source: str = "") -> dict:
                                           "timings_sec")},
                  "n_groups": len(groups), "n_repeat": sum(p["repeat"] for p in problems),
                  "n_needs_review": sum(p["needs_review"] for p in problems),
+                 "n_common_causes": len(res.get("common_causes", [])),
                  "drafts": "шаблон (без LLM)" if m.get("no_llm") else "LLM + проверка кодом, при отказе — шаблон",
                  "source": source, "built": datetime.now().isoformat(timespec="seconds"), "last_appeal": last},
         "departments": [{"id": k, "name": v["name"], "responsibility": v.get("responsibility", "")}
                         for k, v in deps.items()],
         "groups": groups, "problems": problems, "appeals": appeals,
+        "common_causes": res.get("common_causes", []),
     }
