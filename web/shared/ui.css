@@ -73,6 +73,13 @@ button { font: inherit; color: inherit; }
 .big { font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
 .empty { font-size: 14px; color: var(--ink-3); line-height: 1.45; }
 
+/* скрытые личные данные: плашка с замком вместо ФИО / телефона / email */
+.mask { display: inline-flex; align-items: center; gap: 4px; vertical-align: 1px; font-family: var(--mono); font-size: .78em; font-weight: 500; line-height: 1; letter-spacing: 0;
+  padding: 3px 7px 3px 5px; border-radius: 6px; background: var(--ink); color: #fff; white-space: nowrap; cursor: help; }
+.mask::before { content: ""; width: 9px; height: 10px; flex: none; background: currentColor; opacity: .75;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10'%3E%3Cpath d='M2 4V3a2.5 2.5 0 0 1 5 0v1h.5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-6a.5.5 0 0 1-.5-.5v-5a.5.5 0 0 1 .5-.5zm1 0h3V3a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10'%3E%3Cpath d='M2 4V3a2.5 2.5 0 0 1 5 0v1h.5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-6a.5.5 0 0 1-.5-.5v-5a.5.5 0 0 1 .5-.5zm1 0h3V3a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E") center / contain no-repeat; }
+
 .pill-soft { font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: transparent; border: 1px dashed var(--ink-4); padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
 .pill-hot { font-size: 11.5px; font-weight: 600; color: var(--hot); background: var(--hot-soft); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 

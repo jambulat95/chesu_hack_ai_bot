@@ -22,6 +22,8 @@
   const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const mondayOf = (d) => { const x = dayStart(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const MASK_L = { "ФИО": "ФИО", "ТЕЛЕФОН": "телефон", "EMAIL": "email", "ЗАЧЁТКА": "№ зачётки", "ГРУППА": "группа", "ДОКУМЕНТ": "документ" };
+  const masked = (s) => esc(s).replace(/&lt;([А-ЯЁA-Z]+)&gt;/g, (_, k) => `<span class="mask" title="Скрыто до обработки: в модель и в интерфейс не попадает">${MASK_L[k] || k.toLowerCase()}</span>`);
   function plural(n, one, few, many) {
     const a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) return many;
@@ -308,7 +310,7 @@
     return `<section class="card w4">
       <div><h2>Скрыто данных</h2><div class="hint" style="margin-top:4px">до того, как текст увидит человек или модель</div></div>
       <span class="big">${total}</span>
-      ${total ? `<div class="chips">${S.pii.map((p) => `<span><span class="k">${esc(p.k)}</span><b>${p.v}</b></span>`).join("")}</div>
+      ${total ? `<div class="chips">${S.pii.map((p) => `<span class="pii-row"><span class="mask">${esc(p.k)}</span><b>× ${p.v}</b></span>`).join("")}</div>
         <p class="empty" style="margin:0">в ${nAppeals(S.piiAppeals)} из ${S.n}</p>` : `<p class="empty">За период в обращениях не было ФИО, телефонов и номеров документов.</p>`}
     </section>`;
   }
@@ -373,7 +375,7 @@
     return `<section class="card w8">
       <div class="hd"><h2>Почему НЕ объединили</h2><span class="hint">похожие обращения, которые система оставила раздельно</span></div>
       <ul class="whynot">${out.map(({ p, w }) => `<li data-open="${esc(p.problem_id)}" style="cursor:pointer">
-        <q>${esc(w.text)}</q> <span class="muted">· ${esc(w.place || "место не указано")} · <span class="id">${esc((w.ids || []).join(", "))}</span></span>
+        <q>${masked(w.text)}</q> <span class="muted">· ${esc(w.place || "место не указано")} · <span class="id">${esc((w.ids || []).join(", "))}</span></span>
         <div class="r">не вошло в «${esc(splitLabel(p.label).what)}» (${esc(p.problem_id)}): ${esc(w.reason)}</div></li>`).join("")}${hyp}</ul>
       <p class="empty" style="margin:0">Одно место — не причина объединять. Разные здания не объединяются никогда.</p>
     </section>`;
@@ -412,11 +414,11 @@
         <div><dt>Где</dt><dd>${esc((p.places || []).length ? (p.building ? `${p.building}${p.rooms?.length ? ", ауд. " + p.rooms.join(", ") : ""}` : p.places.join("; ")) : "место не указано")}</dd></div>
         <div><dt>Срок по регламенту</dt><dd>${esc(p.regulation?.sla || "регламента нет")}</dd></div>
       </dl>
-      <div class="sec"><h3>Что пишут студенты</h3><ul class="quotes">${(p.quotes || []).map((x) => `<li><q>${esc(x.text)}</q><span class="src"><span class="id">${esc(x.id)}</span> · ${esc(x.place || "место не указано")}</span></li>`).join("")}</ul></div>
+      <div class="sec"><h3>Что пишут студенты</h3><ul class="quotes">${(p.quotes || []).map((x) => `<li><q>${masked(x.text)}</q><span class="src"><span class="id">${esc(x.id)}</span> · ${esc(x.place || "место не указано")}</span></li>`).join("")}</ul></div>
       <div class="sec"><h3>Что предлагает система</h3>${recs.length ? `<ol class="recs">${recs.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : `<p class="empty">Регламента и похожих закрытых случаев не нашлось — решает отдел.</p>`}</div>
       ${p.precedent ? `<div class="sec"><h3>Похожий закрытый случай</h3><ul class="why"><li><b>${esc(p.precedent.id)} · ${esc(p.precedent.title)}</b>${p.precedent.location ? ` · ${esc(p.precedent.location)}` : ""} · закрыт ${esc(p.precedent.closed)} за ${esc(p.precedent.days)} дн.: ${esc(p.precedent.resolution)}</li>${p.history_here ? `<li><span class="pill-hot">здесь же</span> в этом месте такой случай уже закрывали — проверить, устранили ли причину</li>` : ""}</ul></div>` : ""}
       <div class="sec"><h3>Почему объединили</h3><ul class="why">${(p.why_merged || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-      ${(p.why_not || []).length ? `<div class="sec"><h3>Почему НЕ объединили с похожими</h3><ul class="whynot">${p.why_not.map((w) => `<li><q>${esc(w.text)}</q> <span class="muted">· ${esc(w.place || "место не указано")} · <span class="id">${esc((w.ids || []).join(", "))}</span></span><div class="r">${esc(w.reason)}</div></li>`).join("")}</ul></div>` : ""}
+      ${(p.why_not || []).length ? `<div class="sec"><h3>Почему НЕ объединили с похожими</h3><ul class="whynot">${p.why_not.map((w) => `<li><q>${masked(w.text)}</q> <span class="muted">· ${esc(w.place || "место не указано")} · <span class="id">${esc((w.ids || []).join(", "))}</span></span><div class="r">${esc(w.reason)}</div></li>`).join("")}</ul></div>` : ""}
       <div class="sec"><h3>Обращения · ${p.appeal_ids.length}</h3><p class="ids">${p.appeal_ids.map(esc).join(", ")}</p></div>
       <p class="empty" style="margin:0">Связи — гипотезы системы с обоснованием. Подтверждает или разделяет группу оператор.</p>
       <div class="dr-foot"><a href="../operator/#${encodeURIComponent((p.groups || [])[0] || p.problem_id)}">Открыть в очереди оператора</a></div>`;

@@ -8,7 +8,8 @@
   "use strict";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const masked = (s) => esc(s).replace(/&lt;([А-ЯЁA-Z]+)&gt;/g, '<span class="mask">$1</span>');
+  const MASK_L = { "ФИО": "ФИО", "ТЕЛЕФОН": "телефон", "EMAIL": "email", "ЗАЧЁТКА": "№ зачётки", "ГРУППА": "группа", "ДОКУМЕНТ": "документ" };
+  const masked = (s) => esc(s).replace(/&lt;([А-ЯЁA-Z]+)&gt;/g, (_, k) => `<span class="mask" title="Скрыто до обработки: в модель и в интерфейс не попадает">${MASK_L[k] || k.toLowerCase()}</span>`);
   const plainMasked = (s) => String(s ?? "").replace(/<([А-ЯЁA-Z]+)>/g, "$1");
   const pad = (n) => String(n).padStart(2, "0");
   const parse = (s) => new Date(String(s).replace(" ", "T"));
@@ -98,7 +99,7 @@
   const snippet = (t, n) => { t = plainMasked(t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t; };
   function itemHTML(a, meta, cls, tag) {
     return `<button class="it ${cls || ""}" data-appeal="${esc(a.id)}" aria-current="${mode === "appeal" && cur === a.id}">
-      <span class="tx"><b>${esc(plainMasked(a.text))}</b><span class="meta">${esc(meta)}${tag ? `<i class="tag">${esc(tag)}</i>` : ""}</span></span></button>`;
+      <span class="tx"><b>${masked(a.text)}</b><span class="meta">${esc(meta)}${tag ? `<i class="tag">${esc(tag)}</i>` : ""}</span></span></button>`;
   }
   const fresh = (a) => (a.id.startsWith("NEW-") && tab === "todo" ? "fresh" : "");
   function renderList() {
@@ -129,7 +130,7 @@
         const on = active || (mode === "appeal" && open.includes(cur));
         const nSel = open.filter((id) => rcpt.has(id)).length, allSel = nSel === open.length;
         const pickItem = (a) => `<button class="it pickable ${rcpt.has(a.id) ? "sel" : ""}" data-rc="${esc(a.id)}" aria-pressed="${rcpt.has(a.id)}" title="${rcpt.has(a.id) ? "Не отвечать этому студенту" : "Ответить и этому студенту"}">
-            <span class="circ"></span><span class="tx"><b>${esc(plainMasked(a.text))}</b><span class="meta">${esc(when(a.date))}</span></span></button>`;
+            <span class="circ"></span><span class="tx"><b>${masked(a.text)}</b><span class="meta">${esc(when(a.date))}</span></span></button>`;
         return `<div class="grp ${on ? "on" : ""}">
           <button class="gh2" data-group="${esc(g.gid)}" aria-current="${active}" title="${active ? (allSel ? "Снять выбор со всех" : "Выбрать всех") : "Открыть группу и ответить всем"}">
             <span class="cnt">${open.length}</span><span class="tx"><b>${esc(groupTitle(g))}</b><span>${active ? `выбрано ${nSel} из ${open.length} · ${allSel ? "снять всех" : "выбрать всех"}` : `${esc(students(open.length))} пишут об одном`}</span></span></button>
