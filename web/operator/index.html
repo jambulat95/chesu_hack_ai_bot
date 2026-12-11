@@ -19,14 +19,17 @@
 </header>
 <div class="desk">
   <section class="col col-list" aria-label="Обращения отдела">
-    <div class="seg" role="tablist">
-      <button data-tab="todo" aria-pressed="true">Ждут ответа <span class="n" id="n-todo"></span></button>
-      <button data-tab="done" aria-pressed="false">Отвечено <span class="n" id="n-done"></span></button>
+    <div class="list-h"><b>Обращения студентов</b><span>Новые появляются здесь сами. Похожие система собирает в группы — им можно ответить сразу всем.</span></div>
+    <div class="seg" role="group" aria-label="Как показать список">
+      <button data-view="time" aria-pressed="true">По времени</button>
+      <button data-view="groups" aria-pressed="false">Группами</button>
     </div>
+    <div class="sub" id="sub"></div>
     <div class="scroll" id="list"></div>
   </section>
   <section class="col col-chat" aria-label="Переписка">
     <div id="chat" class="chat-wrap"></div>
+    <div class="sugg" id="ans" aria-label="Ответ модели"></div>
     <form class="compose" id="compose" autocomplete="off">
       <div class="rcpt" id="rcpt"></div>
       <div class="row">
@@ -35,7 +38,6 @@
       </div>
     </form>
   </section>
-  <section class="col col-ans" id="ans" aria-label="Ответ модели"></section>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script src="operator.js"></script>

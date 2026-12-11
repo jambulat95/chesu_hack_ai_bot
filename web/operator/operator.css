@@ -1,5 +1,5 @@
-/* Рабочее место отдела (11.12, третий проход): слева очередь (группы похожих — деревом), в центре обычный чат
-   с полем ввода внизу и выбором получателей, справа готовый ответ модели с кнопкой «Вставить в ответ».
+/* Рабочее место отдела (11.12): две колонки. Слева очередь (по времени или группами), справа чат:
+   переписка, над полем ввода — раскрывающаяся плашка «Ответ модели» (текст со сносками, источники, проверка), «Кому», поле.
    Без оранжевого: экран не должен кричать «тревога».
    Общее (шрифты, цвета) — ../shared/ui.css */
 body { min-height: 100vh; display: flex; flex-direction: column; }
@@ -31,9 +31,16 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .lnk.quiet:hover { color: var(--ink); text-decoration: underline; }
 
 /* ── слева: группы деревом, потом отдельные ── */
-.col-list { flex: 3 1 270px; gap: 12px; padding: 8px 4px; }
+.col-list { flex: 0 0 360px; gap: 12px; padding: 4px 4px 8px; }
+.list-h { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px 2px; }
+.list-h b { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; }
+.list-h span { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .col-list .seg button { flex: 1; display: flex; justify-content: center; gap: 6px; white-space: nowrap; padding: 8px 12px; }
 .col-list .seg .n { color: var(--ink-4); }
+.sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 12px; font-size: 12.5px; color: var(--ink-3); margin-top: -4px; }
+.sub .lnk.quiet { font-size: 12.5px; }
+.it .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tag { font-style: normal; font-size: 11.5px; color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 999px; padding: 0 7px; line-height: 18px; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
 .sec { font-size: 12px; color: var(--ink-3); padding: 10px 12px 2px; }
 .grp { border: 1px solid #EDEDE8; border-radius: 16px; padding: 4px; display: flex; flex-direction: column; }
@@ -59,9 +66,11 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .empty-list { padding: 18px 16px; font-size: 14px; color: var(--ink-3); line-height: 1.45; }
 
 /* ── центр: переписка + поле ввода внизу ── */
-.col-chat { flex: 6 1 440px; background: var(--panel); border-radius: 28px; overflow: hidden; }
+.col-chat { flex: 1 1 520px; background: var(--panel); border-radius: 28px; overflow: hidden; }
 .chat-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.chat-h { padding: 20px 28px 10px; display: flex; flex-direction: column; gap: 4px; }
+.chat-h { padding: 20px 28px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.chat-h .t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.chat-h > .lnk, .chat-h > .reassign { flex: none; margin-top: 4px; }
 .chat-h b { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
 .chat-h span { font-size: 13px; color: var(--ink-3); }
 .chat { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 28px 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -97,16 +106,47 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .send:hover { background: #2E2E2C; }
 .send:disabled { background: var(--line-3); cursor: default; }
 
-/* ── справа: ответ модели ── */
-.col-ans { flex: 4 1 300px; border: 1px solid #EDEDE8; border-radius: 28px; padding: 20px 20px 16px; gap: 12px; }
-.ans-h { display: flex; flex-direction: column; gap: 3px; }
-.ans-h b { font-size: 17px; font-weight: 600; }
-.ans-h span { font-size: 12.5px; color: var(--ink-3); }
-.ans-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+/* ── ответ модели: плашка над полем ввода ── */
+.sugg { margin: 0 16px; background: #fff; border: 1px solid #E4E4DF; border-radius: 18px; display: flex; flex-direction: column; min-height: 0; flex: none; }
+.sugg[hidden] { display: none; }
+.sugg.open { max-height: 58%; }
+.sugg-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 6px; flex: none; }
+.sugg-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: left; cursor: pointer; padding: 6px 8px; border-radius: 12px; color: var(--ink); }
+.sugg-open:hover { background: var(--panel); }
+.spark { flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.sugg-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sugg-tx b { font-size: 13.5px; font-weight: 600; }
+.sugg-tx span { font-size: 13px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { flex: none; font-size: 12.5px; color: var(--ink-3); display: flex; align-items: center; gap: 4px; }
+.chev::after { content: "▾"; font-size: 11px; transition: transform .15s; }
+.sugg.open .chev::after { transform: rotate(180deg); }
+.sugg-body { overflow-y: auto; min-height: 0; padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #EDEDE8; padding-top: 12px; }
+.srcs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+
+/* ── текст ответа, источники, проверка ── */
 .ans-text { font-size: 14px; line-height: 1.6; white-space: pre-wrap; background: var(--panel); border-radius: 16px; padding: 14px 16px; }
+.cite { background: transparent; color: inherit; border-bottom: 1.5px solid var(--line-3); border-radius: 3px; transition: background .12s; }
+.cite sup { font-size: 10px; font-weight: 600; color: var(--ink-3); margin-left: 1px; }
+.cite.hl { background: #E6E6E1; border-bottom-color: var(--ink); }
+.srcs { display: flex; flex-direction: column; gap: 6px; }
+.srcs-h { font-size: 13px; font-weight: 600; padding: 4px 4px 2px; }
+.srcc { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid #EDEDE8; border-radius: 14px; font-size: 13px; line-height: 1.45; transition: border-color .12s, background .12s; }
+.srcc.hl { border-color: var(--ink-4); background: var(--panel); }
+.srcc .n { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.srcc.aside .n { background: #fff; color: var(--ink-3); border: 1px solid var(--line-3); }
+.srcc > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.srcc i { font-style: normal; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.srcc b { font-weight: 500; }
+.srcc span { color: var(--ink-2); }
+.srcc em { font-style: normal; font-size: 12px; color: var(--ink-3); }
+.srcc details summary { cursor: pointer; font-size: 12px; color: var(--ink-3); }
+.srcc details span { display: block; margin-top: 4px; color: var(--ink-3); }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 2px 4px; font-size: 12px; color: var(--ink-3); }
+.checks b { width: 100%; font-weight: 500; color: var(--ink-2); }
+.checks.warn span { color: var(--ink); }
 .btn-o { height: 38px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 999px; background: #fff; font-size: 13.5px; font-weight: 500; cursor: pointer; white-space: nowrap; color: var(--ink); }
 .btn-o:hover { background: var(--panel); }
-.btn-o.wide { width: 100%; }
+.btn-o.wide { width: 100%; flex: none; }
 .ans-note { font-size: 13px; line-height: 1.5; color: var(--ink-2); padding: 0 4px; }
 .ans-note ul { margin: 4px 0 0; padding-left: 18px; }
 .basis { font-size: 13px; padding: 0 4px; }
@@ -131,17 +171,16 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 @media (max-width: 1280px) {
   .desk { gap: 12px; padding: 12px 16px 16px; }
   .col { height: calc(100vh - 83px); }
-  .col-list { flex: 0 0 240px; }
+  .col-list { flex: 0 0 300px; }
   .chat-h, .chat { padding-left: 20px; padding-right: 20px; }
   .compose { padding: 8px 12px 12px; }
-  .col-ans { flex: 0 0 280px; padding: 16px 14px 12px; }
+  .sugg { margin: 0 12px; }
 }
 @media (max-width: 900px) {
   .desk { flex-wrap: wrap; }
   .col { height: auto; min-height: 0; }
   .col-list { flex: 1 1 100%; max-height: 60vh; }
   .col-chat { min-height: 420px; }
-  .col-ans { min-height: 520px; }
 }
 @media (max-width: 720px) {
   .hdr { padding: 12px 16px; }

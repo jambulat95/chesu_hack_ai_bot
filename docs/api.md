@@ -9,10 +9,10 @@
 
 | Метод | Путь | Вход | Выход |
 |---|---|---|---|
-| GET | `/api/health` | — | `{ok, dataset, n_appeals, added, stage, llm, recompute_sec, version}` |
+| GET | `/api/health` | — | `{ok, dataset, n_appeals, added, live_ids, stage, llm, recompute_sec, version}`; `live_ids` — id живых обращений из `/api/appeal`, по ним чат студента узнаёт о сбросе |
 | GET | `/api/data` | — | `{meta, departments, groups, problems, appeals, common_causes, data_version}` — формат в `unipulse/ui_data.py` |
 | POST | `/api/appeal` | `{text, building?, room?, date?}` | `{appeal, group, problem, steps, data_version, recompute_sec}`; `steps[] {step, text, detail}` — «что сделала система» для формы студента (маскирование → понимание → маршрут → связь → повтор → почему НЕ объединили → черновик → время); текст маскируется до всего остального; дата по умолчанию = последняя в датасете + 1 ч |
-| POST | `/api/reset` | — | убирает обращения, добавленные через `/api/appeal` |
+| POST | `/api/reset` | — | убирает обращения, добавленные через `/api/appeal`; номера `NEW-…` после сброса и перезапуска **не повторяются** (счётчик `out/actions/<датасет>.seq` + номера из журнала), иначе старые ответы из журнала приклеились бы к новым обращениям |
 | POST | `/api/upload?name=файл.csv` | тело — байты CSV/XLSX | новый текущий датасет `{ok, dataset, n_appeals}` |
 | GET | `/api/actions` | — | `{actions: [...]}` |
 | POST | `/api/actions` | `{type, target, appeal_ids?, ...}` — `type`: approve / reassign / exclude / split / confirm / … | дописывает в `out/actions/<датасет>.jsonl` с полем `at` |

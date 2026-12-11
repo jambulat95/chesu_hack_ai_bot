@@ -1,7 +1,7 @@
 /* Рабочее место отдела UniPulse (11.12, третий проход — привычный чат).
-   Слева — очередь: группы похожих обращений деревом (заголовок группы, под ним студенты), ниже — отдельные.
+   Две колонки. Слева — очередь: по времени или группами (переключатель).
    В центре — переписка и поле ввода внизу; над полем «Кому»: этот студент и похожие из группы, можно отметить нужных.
-   Справа — готовый ответ модели (или шаблон) с основанием и кнопкой «Вставить в ответ».
+   Над полем — плашка «Ответ модели»: свёрнута — начало текста и «Вставить», раскрыта — сноски, источники, проверка.
    Система сама ничего не отправляет: ответ уходит только по кнопке оператора и пишется в журнал /api/actions
    (reply — одному студенту, approve — нескольким из группы; exclude, reassign — как раньше). */
 (function () {
@@ -27,7 +27,8 @@
 
   let D = null, live = false, version = null, actions = [];
   let dept = null, tab = "todo", mode = "appeal", cur = null;
-  let reassignOpen = false;
+  let reassignOpen = false, ansOpen = false; // ansOpen — плашка «Ответ модели» раскрыта
+  let view = localStorage.getItem("unipulse.op.view") === "groups" ? "groups" : "time"; // «По времени» / «Группами»
   const edits = {};              // черновик в поле ввода по ключу выбора (A:id / G:gid)
   const openGroups = new Set();  // группы слева, раскрытые полностью
   let rcpt = new Set();          // кому уйдёт ответ
@@ -95,54 +96,89 @@
   const groupPlace = (g) => short(cleanPlace((g.places || []).filter((p) => cleanPlace(p)).slice(-1)[0]));
   const groupTitle = (g) => { const pl = groupPlace(g); return what(g.title) + (pl ? ` — ${pl}` : ""); };
   const snippet = (t, n) => { t = plainMasked(t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t; };
-  function itemHTML(a, meta, cls) {
+  function itemHTML(a, meta, cls, tag) {
     return `<button class="it ${cls || ""}" data-appeal="${esc(a.id)}" aria-current="${mode === "appeal" && cur === a.id}">
-      <span class="tx"><b>${esc(plainMasked(a.text))}</b><span>${esc(meta)}</span></span></button>`;
+      <span class="tx"><b>${esc(plainMasked(a.text))}</b><span class="meta">${esc(meta)}${tag ? `<i class="tag">${esc(tag)}</i>` : ""}</span></span></button>`;
   }
+  const fresh = (a) => (a.id.startsWith("NEW-") && tab === "todo" ? "fresh" : "");
   function renderList() {
     const { todo, done } = deptAppeals();
-    $("#n-todo").textContent = todo.length; $("#n-done").textContent = done.length;
-    document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    $("#sub").innerHTML = tab === "todo"
+      ? `<span>Ждут ответа: ${todo.length}</span>${done.length ? `<button class="lnk quiet" data-tab="done">Отвеченные · ${done.length}</button>` : ""}`
+      : `<span>Отвеченные: ${done.length}</span><button class="lnk quiet" data-tab="todo">← Ждут ответа</button>`;
     let html = "";
-    if (tab === "todo") {
-      const gs = deptGroups(), inGroup = new Set();
-      gs.forEach(({ open }) => open.forEach((id) => inGroup.add(id)));
-      if (gs.length) {
-        html += `<div class="sec">Похожие обращения — можно ответить всем сразу</div>`;
-        html += gs.map(({ g, open }) => {
-          const list = open.map((id) => M.byId.get(id)).sort((x, y) => (y.id.startsWith("NEW-") - x.id.startsWith("NEW-")) || (y.date > x.date ? 1 : -1));
-          const full = openGroups.has(g.gid) || list.length <= 4 || list.some((a) => mode === "appeal" && a.id === cur && list.indexOf(a) >= 3);
-          const shown = full ? list : list.slice(0, 3);
-          const on = (mode === "group" && cur === g.gid) || (mode === "appeal" && open.includes(cur));
-          return `<div class="grp ${on ? "on" : ""}">
-            <button class="gh2" data-group="${esc(g.gid)}" aria-current="${mode === "group" && cur === g.gid}" title="Открыть всю группу">
-              <span class="cnt">${open.length}</span><span class="tx"><b>${esc(groupTitle(g))}</b><span>${esc(students(open.length))} пишут об одном</span></span></button>
-            <div class="mem">${shown.map((a) => itemHTML(a, when(a.date), a.id.startsWith("NEW-") ? "fresh" : "")).join("")}
-              ${list.length > shown.length ? `<button class="more" data-more="${esc(g.gid)}">ещё ${list.length - shown.length}</button>` : ""}</div>
-          </div>`;
-        }).join("");
-      }
-      const singles = todo.filter((a) => !inGroup.has(a.id));
-      if (singles.length) {
-        if (gs.length) html += `<div class="sec">Отдельные обращения</div>`;
-        html += singles.map((a) => itemHTML(a, [placeOf(a), when(a.date)].filter(Boolean).join(" · "), a.id.startsWith("NEW-") ? "fresh" : "")).join("");
-      }
-      if (!todo.length) html = `<div class="empty-list">Все обращения отвечены. Новые появятся здесь сами.</div>`;
-    } else {
+    if (tab === "done") {
       html = done.length ? done.map((a) => itemHTML(a, `отвечено ${sentAt(M.answered[a.id].slice(-1)[0].at)}`)).join("")
         : `<div class="empty-list">Пока никому не ответили.</div>`;
+    } else if (!todo.length) {
+      html = `<div class="empty-list">Все обращения отвечены. Новые появятся здесь сами.</div>`;
+    } else if (view === "time") {
+      // все подряд, новые сверху; у обращений из группы — метка «в группе · N»
+      const gs = deptGroups(), size = {};
+      gs.forEach(({ open }) => open.forEach((id) => (size[id] = open.length)));
+      html = todo.map((a) => itemHTML(a, [placeOf(a), when(a.date)].filter(Boolean).join(" · "), fresh(a), size[a.id] ? `в группе · ${size[a.id]}` : "")).join("");
+    } else {
+      const gs = deptGroups(), inGroup = new Set();
+      gs.forEach(({ open }) => open.forEach((id) => inGroup.add(id)));
+      html += gs.map(({ g, open }) => {
+        const list = open.map((id) => M.byId.get(id)).sort((x, y) => (y.id.startsWith("NEW-") - x.id.startsWith("NEW-")) || (y.date > x.date ? 1 : -1));
+        const full = openGroups.has(g.gid) || list.length <= 4 || list.some((a) => mode === "appeal" && a.id === cur && list.indexOf(a) >= 3);
+        const shown = full ? list : list.slice(0, 3);
+        const on = (mode === "group" && cur === g.gid) || (mode === "appeal" && open.includes(cur));
+        return `<div class="grp ${on ? "on" : ""}">
+          <button class="gh2" data-group="${esc(g.gid)}" aria-current="${mode === "group" && cur === g.gid}" title="Открыть всю группу и ответить всем">
+            <span class="cnt">${open.length}</span><span class="tx"><b>${esc(groupTitle(g))}</b><span>${esc(students(open.length))} пишут об одном</span></span></button>
+          <div class="mem">${shown.map((a) => itemHTML(a, when(a.date), fresh(a))).join("")}
+            ${list.length > shown.length ? `<button class="more" data-more="${esc(g.gid)}">ещё ${list.length - shown.length}</button>` : ""}</div>
+        </div>`;
+      }).join("");
+      const singles = todo.filter((a) => !inGroup.has(a.id));
+      if (singles.length) {
+        if (gs.length) html += `<div class="sec">Без группы</div>`;
+        html += singles.map((a) => itemHTML(a, [placeOf(a), when(a.date)].filter(Boolean).join(" · "), fresh(a))).join("");
+      }
     }
     $("#list").innerHTML = html;
   }
 
   /* ── центр: только чтение ── */
-  function basisOf(g) {
-    if (!g) return "";
-    const out = [];
-    (g.kb || []).filter((k) => k.cited).forEach((k) => out.push(`<li><b>п. ${esc(k.num)} ${esc(k.title)}</b>${k.doc ? `<span>${esc(k.doc)}</span>` : ""}</li>`));
-    if (g.regulation) out.push(`<li><b>${esc(g.regulation.title)} — ${esc(g.regulation.sla)}</b><span>${esc(g.regulation.text)}</span></li>`);
-    if (g.precedent) out.push(`<li><b>Похожий случай: ${esc(g.precedent.title)}</b><span>${esc(g.precedent.location ? g.precedent.location + ": " : "")}${esc(g.precedent.resolution)}, решён за ${esc(g.precedent.days)} дн.</span></li>`);
-    return out.length ? `<details class="basis"><summary>На чём основан ответ</summary><ul>${out.join("")}</ul></details>` : "";
+  /* Источники ответа: что взято из регламента, положения, данных системы; фразы в тексте помечаются [1], [2]… */
+  const dm = (x) => { const d = parse(x); return isNaN(d) ? "" : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`; };
+  function sourcesOf(d) {
+    const g = d.g, out = [];
+    if (!g) return out;
+    (g.kb || []).filter((k) => k.cited).forEach((k) => out.push({ kind: "Положение", title: `${k.title}, п. ${k.num}`, fact: k.text, match: [k.text, `п. ${k.num}`] }));
+    if (g.regulation) out.push({ kind: "Регламент", title: g.regulation.title, fact: g.regulation.sla, more: g.regulation.text, match: [g.regulation.sla, `«${g.regulation.title}»`] });
+    const a0 = M.byId.get(d.a?.id || M.members(g)[0]), p = a0 && M.pById.get(a0.problem_id);
+    if (p && p.size > 1) out.push({ kind: "Данные системы", title: `Обращений по этой проблеме: ${p.size}`, fact: `Все обращения по этой проблеме за всё время${p.building ? ` (${p.building})` : ""} — не только те, что сейчас в группе.`, match: [/уже\s+\d+\s+обращени[а-яё]*/i] });
+    if (g.repeat_of) out.push({ kind: "Повтор", title: `Здесь уже чинили ${dm(g.repeat_of.start)}`, fact: `${g.repeat_of.gap_days} дн. назад был такой же сбой в том же месте, студенты пишут «снова», «опять».`, match: [/[^.!?]*повтор[^.!?]*/i] });
+    if (g.precedent) out.push({ kind: "Похожий случай", title: g.precedent.title, fact: `${g.precedent.location ? g.precedent.location + ": " : ""}${g.precedent.resolution}, решён за ${g.precedent.days} дн.`, note: "Подсказка вам — в ответ студенту не вошло." });
+    return out;
+  }
+  // разметить текст: найти каждую фразу источника, пронумеровать по порядку появления
+  function citeText(text, srcs) {
+    const low = text.toLowerCase(), ranges = [];
+    srcs.forEach((s, i) => {
+      for (const m of s.match || []) {
+        let at = -1, len = 0;
+        if (m instanceof RegExp) { const r = m.exec(text); if (r) { at = r.index + (r[0].length - r[0].trimStart().length); len = r[0].trim().length; } }
+        else if (m) { at = low.indexOf(String(m).toLowerCase()); len = String(m).length; }
+        if (at >= 0 && len && !ranges.some((x) => at < x.to && at + len > x.from)) { ranges.push({ from: at, to: at + len, i }); break; }
+      }
+    });
+    ranges.sort((x, y) => x.from - y.from);
+    const order = []; ranges.forEach((r) => order.includes(r.i) || order.push(r.i));
+    srcs.forEach((_, i) => order.includes(i) || order.push(i));
+    const num = (i) => order.indexOf(i) + 1;
+    let html = "", pos = 0;
+    ranges.forEach((r) => { html += esc(text.slice(pos, r.from)) + `<mark class="cite" data-s="${num(r.i)}">${esc(text.slice(r.from, r.to))}<sup>${num(r.i)}</sup></mark>`; pos = r.to; });
+    html += esc(text.slice(pos));
+    return { html, list: order.map((i) => Object.assign({ n: num(i), cited: ranges.some((r) => r.i === i) }, srcs[i])) };
+  }
+  function checksHTML(checks) {
+    if (checks && checks.length) return `<div class="checks warn"><b>Проверка нашла:</b>${checks.map((c) => `<span>! ${esc(c)}</span>`).join("")}</div>`;
+    return `<div class="checks"><b>Проверено кодом</b><span>✓ нет личных данных</span><span>✓ сроки и числа только из источников</span><span>✓ без обещаний сверх регламента</span></div>`;
   }
   const deptName = (id) => D.departments.find((d) => d.id === id)?.name || id;
   function replyBubbles(list) {
@@ -188,7 +224,7 @@
     if (!a) { el.innerHTML = `<div class="blank"><b>Выберите обращение слева</b>Здесь будет переписка со студентом.</div>`; return; }
     const pl = fullPlace(a);
     el.innerHTML = `
-      <div class="chat-h"><b>${esc(KIND[a.intent] || "Обращение")}${pl ? ` — ${esc(pl)}` : ""}</b></div>
+      <div class="chat-h"><div class="t"><b>${esc(KIND[a.intent] || "Обращение")}${pl ? ` — ${esc(pl)}` : ""}</b></div>${reassignHTML()}</div>
       <div class="chat" id="chatbox">
         <div class="msg"><span class="who">Студент · ${esc(when(a.date))}</span><span class="bub">${masked(a.text)}</span></div>
         ${stepsHTML(a)}
@@ -214,7 +250,7 @@
     }));
     replies.sort((x, y) => (x.at > y.at ? 1 : -1));
     el.innerHTML = `
-      <div class="chat-h"><b>${esc(groupTitle(g))}</b><span>${esc(students(ids.length))} · ${esc(whyText)}</span></div>
+      <div class="chat-h"><div class="t"><b>${esc(groupTitle(g))}</b><span>${esc(students(ids.length))} · ${esc(whyText)}</span></div>${reassignHTML()}</div>
       <div class="chat" id="chatbox">
         ${ids.map((id) => { const a = M.byId.get(id); return `<div class="msg ${rcpt.has(id) ? "" : "off"}"><span class="who"><button type="button" class="chip mini" data-rc="${esc(id)}" aria-pressed="${rcpt.has(id)}"><span>${rcpt.has(id) ? "получит ответ" : "не получит"}</span></button>Студент · ${esc(when(a.date))}${isDone(id) ? " · уже отвечено" : ""}
           ${!isDone(id) && ids.length > 2 ? `<button class="lnk x" data-exclude="${esc(id)}">убрать из группы</button>` : ""}</span>
@@ -233,7 +269,7 @@
     const chip = (attr, label, on, fixed) => `<button type="button" class="chip ${fixed ? "fixed" : ""}" ${attr} aria-pressed="${on}"><span>${esc(label)}</span></button>`;
     if (mode === "group") {
       const n = c.filter((id) => rcpt.has(id)).length, all = n === c.length;
-      el.innerHTML = `<span class="lbl">Кому: ${n ? `${n} из ${students(c.length)}` : "никого не выбрали"} — отметьте галочкой в переписке</span>
+      el.innerHTML = `<span class="lbl">Кому: ${n ? `${n} из ${c.length} ${plural(c.length, "студента", "студентов", "студентов")}` : "никого не выбрали"} — отметьте галочкой в переписке</span>
         <button type="button" class="lnk" id="rc-all">${all ? "снять всех" : "выбрать всех"}</button>`;
       return;
     }
@@ -256,23 +292,42 @@
       : `<button class="lnk quiet" id="notours">Не наш отдел — передать</button>`;
   }
   function modelDraft() {
-    if (mode === "group") { const g = M.gById.get(cur); return g && { text: g.draft || "", src: g.draft_source, note: g.operator_note || "", checklist: g.checklist || [], g }; }
+    if (mode === "group") { const g = M.gById.get(cur); return g && { text: g.draft || "", src: g.draft_source, note: g.operator_note || "", checklist: g.checklist || [], g, checks: g.draft_checks || [] }; }
     const a = cur && M.byId.get(cur); if (!a) return null;
     const g = M.gById.get(a.gid);
     return { text: a.draft?.text || "", src: a.draft?.source, note: a.draft?.operator_note || g?.operator_note || "",
-      checklist: a.draft?.checklist?.length ? a.draft.checklist : g?.checklist || [], g };
+      checklist: a.draft?.checklist?.length ? a.draft.checklist : g?.checklist || [], g, a, checks: a.draft?.checks || [] };
   }
+  /* Ответ модели — плашка над полем ввода: свёрнута — одна строка с началом текста и «Вставить»;
+     раскрыта — весь текст со сносками, источники и проверка. */
   function renderAnswer() {
     const el = $("#ans"), d = modelDraft();
-    if (!d) { el.innerHTML = `<div class="ans-h"><b>Ответ модели</b></div>`; return; }
-    const note = noteText(d.note);
-    el.innerHTML = `<div class="ans-h"><b>Ответ модели</b><span>${d.src === "llm" ? "Написан моделью по регламенту и положениям" : "Собран по регламенту и положениям"} — проверьте перед отправкой</span></div>
-      <div class="ans-body">
-        ${d.text ? `<div class="ans-text">${esc(d.text)}</div><button class="btn-o wide" id="insert">Вставить в ответ</button>` : `<p class="ans-note">Модель не подготовила ответ — напишите сами.</p>`}
+    el.hidden = !d || !candidates().length;
+    if (el.hidden) { el.innerHTML = ""; return; }
+    const note = noteText(d.note), c = citeText(d.text, sourcesOf(d));
+    const nSrc = c.list.length;
+    const head = `<div class="sugg-row">
+        <button type="button" class="sugg-open" id="ans-toggle" aria-expanded="${ansOpen}">
+          <span class="spark">✦</span>
+          <span class="sugg-tx"><b>Ответ модели${nSrc ? ` · ${nSrc} ${plural(nSrc, "источник", "источника", "источников")}` : ""}</b>
+            <span>${ansOpen ? (d.src === "llm" ? "Написан моделью" : "Собран по шаблону") + " только из источников ниже — проверьте перед отправкой" : esc(snippet(d.text, 140)) || "Модель не подготовила ответ — напишите сами."}</span></span>
+          <span class="chev">${ansOpen ? "Свернуть" : "Подробнее"}</span>
+        </button>
+        ${d.text ? `<button type="button" class="btn-o" id="insert">Вставить в ответ</button>` : ""}
+      </div>`;
+    if (!ansOpen) { el.innerHTML = head; el.classList.remove("open"); return; }
+    el.classList.add("open");
+    el.innerHTML = head + `<div class="sugg-body">
+        ${d.text ? `<div class="ans-text">${c.html}</div>` : ""}
         ${note || d.checklist.length ? `<div class="ans-note">${esc(note)}${d.checklist.length ? `<ul>${d.checklist.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-        ${basisOf(d.g)}
-      </div>
-      <div class="ans-foot">${reassignHTML()}</div>`;
+        ${nSrc ? `<div class="srcs"><div class="srcs-h">На чём основан ответ</div><div class="srcs-grid">
+          ${c.list.map((x) => `<div class="srcc ${x.cited ? "" : "aside"}" data-s="${x.n}">
+            <span class="n">${x.n}</span><div><i>${esc(x.kind)}</i><b>${esc(x.title)}</b><span>${esc(x.fact)}</span>
+            ${x.more ? `<details><summary>полный текст</summary><span>${esc(x.more)}</span></details>` : ""}
+            ${x.note ? `<em>${esc(x.note)}</em>` : ""}</div></div>`).join("")}
+        </div></div>` : ""}
+        ${d.text ? checksHTML(d.checks) : ""}
+      </div>`;
   }
 
   function sideStatus() {
@@ -284,7 +339,7 @@
 
   /* ── действия ── */
   function select(m, id) {
-    mode = m; cur = id; reassignOpen = false; M = derive(); rcpt = defaultRcpt();
+    mode = m; cur = id; reassignOpen = false; ansOpen = false; M = derive(); rcpt = defaultRcpt();
     if (id) history.replaceState(null, "", "#" + encodeURIComponent(id));
     render();
     if (m === "appeal") document.querySelector(`.it[data-appeal="${CSS.escape(id || "")}"][aria-current="true"]`)?.scrollIntoView({ block: "nearest" });
@@ -321,6 +376,7 @@
   document.addEventListener("click", (e) => {
     const t = e.target;
     const tb = t.closest("[data-tab]"); if (tb) { tab = tb.dataset.tab; const { todo, done } = deptAppeals(); return select("appeal", (tab === "todo" ? todo : done)[0]?.id || null); }
+    const vw = t.closest("[data-view]"); if (vw) { view = vw.dataset.view; localStorage.setItem("unipulse.op.view", view); if (tab !== "todo") { tab = "todo"; } renderList(); document.querySelector('.it[aria-current="true"], .gh2[aria-current="true"]')?.scrollIntoView({ block: "nearest" }); return; }
     const mo = t.closest("[data-more]"); if (mo) { openGroups.add(mo.dataset.more); return renderList(); }
     const gr = t.closest("[data-group]"); if (gr) return selectGroup(gr.dataset.group);
     const ex = t.closest("[data-exclude]");
@@ -333,11 +389,16 @@
       rcpt = c.every((id) => rcpt.has(id)) ? new Set(mode === "appeal" ? [cur] : []) : new Set(c);
       renderRcpt(); if (mode === "group") renderChat(); return;
     }
-    if (t.closest("#insert")) { const d = modelDraft(), ta = $("#edit"); ta.value = d.text; edits[key()] = d.text; grow(ta); ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; return; }
-    if (t.closest("#notours")) { reassignOpen = true; renderAnswer(); $("#to")?.focus(); return; }
-    if (t.closest("#cancel")) { reassignOpen = false; return renderAnswer(); }
+    if (t.closest("#insert")) { const d = modelDraft(), ta = $("#edit"); if (ansOpen) { ansOpen = false; renderAnswer(); } ta.value = d.text; edits[key()] = d.text; grow(ta); ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; return; }
+    if (t.closest("#ans-toggle")) { ansOpen = !ansOpen; return renderAnswer(); }
+    if (t.closest("#notours")) { reassignOpen = true; renderChat(); $("#to")?.focus(); return; }
+    if (t.closest("#cancel")) { reassignOpen = false; return renderChat(); }
     if (t.closest("#move")) return reassign($("#to").value);
   });
+  // подсветка: навёл на сноску — подсвечена карточка, и наоборот
+  const hl = (n, on) => document.querySelectorAll(`#ans [data-s="${n}"]`).forEach((x) => x.classList.toggle("hl", on));
+  document.addEventListener("mouseover", (e) => { const x = e.target.closest?.("#ans [data-s]"); if (x) hl(x.dataset.s, true); });
+  document.addEventListener("mouseout", (e) => { const x = e.target.closest?.("#ans [data-s]"); if (x) hl(x.dataset.s, false); });
   $("#compose").addEventListener("submit", (e) => { e.preventDefault(); sendDraft(); });
   document.addEventListener("input", (e) => {
     if (e.target.id === "edit") { edits[key()] = e.target.value; grow(e.target); }
@@ -383,6 +444,12 @@
       if (M.members(g0).length > 1) { mode = "group"; cur = g0.gid; } else { mode = "appeal"; cur = g0.appeal_ids[0]; }
     } else { dept = "IT"; cur = deptAppeals().todo[0]?.id || null; }
     select(mode, cur);
+    // ссылка на другое обращение в той же вкладке (#A-0015)
+    window.addEventListener("hashchange", () => {
+      const id = decodeURIComponent(location.hash.slice(1)), a = M.byId.get(id), g = M.gById.get(id);
+      if (a && id !== cur) { dept = M.ownerA(a); select("appeal", id); }
+      else if (g && id !== cur) { dept = M.ownerG(g); select("group", id); }
+    });
     setInterval(poll, 4000);
   })();
 })();

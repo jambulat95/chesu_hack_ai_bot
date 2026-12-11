@@ -60,15 +60,17 @@
     deliver(m);
   }
 
-  /* ответы сотрудника: reply / approve с id обращений студента, не раньше самого сообщения
-     (журнал не чистится при сбросе демо, а номера NEW-… после сброса выдаются заново) */
+  /* ответы сотрудника: reply / approve с id обращений студента, не раньше самого сообщения.
+     Номера NEW-… сервер не выдаёт повторно; если наших обращений на сервере больше нет (сброс демо,
+     перезапуск), переписка устарела — начинаем заново. */
   async function poll() {
     const sent = mine.filter((m) => m.id);
     if (!sent.length) return;
     try {
       const h = await getJSON("/api/health");
-      const maxN = Math.max(...sent.map((m) => +m.id.replace("NEW-", "") || 0));
-      if (h.added != null && h.added < maxN) { mine = []; replies = []; save(); return render(); } // демо сброшено
+      if (Array.isArray(h.live_ids) && !sent.some((m) => h.live_ids.includes(m.id))) {
+        mine = []; replies = []; save(); return render();   // демо сброшено
+      }
       const acts = (await getJSON("/api/actions")).actions || [];
       const out = [], keys = new Set();
       acts.forEach((a) => {

@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import threading
 import time
 from datetime import datetime, timedelta
@@ -68,6 +69,7 @@ class State:
         self.path = Path(path)
         self.base = df if df is not None else load_appeals(self.path)
         self.added = []          # обращения из /api/appeal (для /api/reset)
+        self.seq = self.load_seq()   # последний выданный номер NEW-…: не повторяется ни после сброса, ни после перезапуска
         self.steps = {}          # id живого обращения → шаги разбора в момент поступления (экран оператора)
         # с --llm старт только из кэша: незакэшированные обращения на 4B заняли бы десятки минут; кэш готовит T19
         self.recompute(offline_llm=True)
@@ -109,11 +111,35 @@ class State:
     def actions_path(self) -> Path:
         return OUT / "actions" / f"{self.path.stem}.jsonl"
 
+    @property
+    def seq_path(self) -> Path:
+        return OUT / "actions" / f"{self.path.stem}.seq"
+
+    def load_seq(self) -> int:
+        """Журнал действий переживает сброс и перезапуск, поэтому номер NEW-… нельзя выдавать повторно: иначе ответ
+        на старое тестовое NEW-001 приклеится к новому NEW-001 (оператор увидит его «отвеченным» чужим текстом).
+        Берём максимум из счётчика на диске и из номеров, упомянутых в журнале (на случай, если счётчик потерян)."""
+        n = 0
+        try:
+            n = int(self.seq_path.read_text().strip() or 0)
+        except (OSError, ValueError):
+            pass
+        if self.actions_path.exists():
+            found = re.findall(r"NEW-(\d+)", self.actions_path.read_text(encoding="utf-8"))
+            n = max([n, *map(int, found)])
+        return n
+
+    def next_id(self) -> str:
+        self.seq += 1
+        self.seq_path.parent.mkdir(parents=True, exist_ok=True)
+        self.seq_path.write_text(str(self.seq))
+        return f"NEW-{self.seq:03d}"
+
 
 STATE: State | None = None
 
 
-def new_appeal_row(body: dict, base: pd.DataFrame, n_added: int) -> dict:
+def new_appeal_row(body: dict, base: pd.DataFrame, n_added: int, appeal_id: str) -> dict:
     text = str(body.get("text") or "").strip()
     if not text:
         raise ValueError("пустой текст обращения")
@@ -126,7 +152,7 @@ def new_appeal_row(body: dict, base: pd.DataFrame, n_added: int) -> dict:
     else:
         last = base["ts"].max() if "ts" in base and base["ts"].notna().any() else pd.Timestamp(datetime.now())
         ts = last + timedelta(hours=1 + n_added)
-    return {"id": f"NEW-{n_added + 1:03d}", "date": ts.strftime("%Y-%m-%d %H:%M"), "text": text,
+    return {"id": appeal_id, "date": ts.strftime("%Y-%m-%d %H:%M"), "text": text,
             "building": str(body.get("building") or "").strip(), "room": str(body.get("room") or "").strip(), "ts": ts,
             "live": True}   # живое: приписывается к готовым проблемам, базу не перестраивает (group.py)
 
@@ -265,7 +291,7 @@ class Handler(SimpleHTTPRequestHandler):
         st = STATE
         if u.path == "/api/health":
             return self.send_json({"ok": True, "dataset": st.path.name, "n_appeals": len(st.ui["appeals"]),
-                                   "added": len(st.added), "stage": st.result["meta"]["stage"],
+                                   "added": len(st.added), "live_ids": [r["id"] for r in st.added], "stage": st.result["meta"]["stage"],
                                    "llm": st.use_llm, "recompute_sec": st.elapsed, "version": st.version})
         if u.path == "/api/data":
             with st.lock:
@@ -305,7 +331,8 @@ class Handler(SimpleHTTPRequestHandler):
                 body = self.read_json()
                 t0 = time.time()
                 with st.lock:
-                    row = new_appeal_row(body, st.base, len(st.added))
+                    row = new_appeal_row(body, st.base, len(st.added), "")   # сначала проверка текста и даты
+                    row["id"] = st.next_id()
                     before = [set(x["appeal_ids"]) for x in st.ui["problems"]]
                     llm_note = st.warm_llm(row["text"])
                     st.added.append(row)
