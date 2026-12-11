@@ -378,11 +378,11 @@
     const head = `<div class="sugg-row">
         <button type="button" class="sugg-open" id="ans-toggle" aria-expanded="${ansOpen}">
           <span class="spark">✦</span>
-          <span class="sugg-tx"><b>Ответ модели${nSrc ? ` · ${nSrc} ${plural(nSrc, "источник", "источника", "источников")}` : ""}</b>
-            <span>${ansOpen ? (d.src === "llm" ? "Написан моделью" : "Собран по шаблону") + " только из источников ниже — проверьте перед отправкой" : esc(snippet(d.text, 140)) || "Модель не подготовила ответ — напишите сами."}</span></span>
+          <span class="sugg-tx"><b>${d.text ? "Ответ готов" : "Ответ модели"}${nSrc ? ` · ${nSrc} ${plural(nSrc, "источник", "источника", "источников")}` : ""}${d.text && !(d.checks || []).length ? `<i class="ok">✓ проверен кодом</i>` : ""}</b>
+            <span>${ansOpen ? (d.src && d.src !== "template" ? "Написан локальной моделью" : "Собран по шаблону") + " только из источников ниже — проверьте перед отправкой" : esc(snippet(d.text, 140)) || "Модель не подготовила ответ — напишите сами."}</span></span>
           <span class="chev">${ansOpen ? "Свернуть" : "Подробнее"}</span>
         </button>
-        ${d.text ? `<button type="button" class="btn-o" id="insert">Вставить в ответ</button>` : ""}
+        ${d.text ? `<button type="button" class="btn-o primary" id="insert">Вставить в ответ</button>` : ""}
       </div>`;
     if (!ansOpen) { el.innerHTML = head; el.classList.remove("open"); return; }
     el.classList.add("open");
