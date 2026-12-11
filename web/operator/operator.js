@@ -200,11 +200,84 @@
     return n.replace(/^Без LLM:\s*/, "");
   };
   /* живое обращение: что сделала система в момент поступления (шаги из POST /api/appeal) */
+  /* Конвейер: каждый шаг — узел с иконкой, главным фактом крупно и деталями по клику.
+     При первом открытии живого обращения шаги появляются по очереди (запоминаем в sessionStorage). */
+  const IC = {
+    mask: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    think: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z"/>',
+    route: '<path d="M4 12h14"/><path d="M13 6l6 6-6 6"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/>',
+    repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    hyp: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+    split: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  };
+  const icon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+  const shown = new Set(JSON.parse(sessionStorage.getItem("unipulse.steps.shown") || "[]"));
+  function stepNode(x, a) {
+    const t = String(x.text || ""), det = x.detail || "";
+    let ic = "think", title = x.step, fact = masked(t), cls = "", more = det;
+    if (x.step === "Маскирование") {
+      ic = "mask"; title = "Скрыли личные данные";
+      fact = /не найдено/.test(t) ? "личных данных нет — текст ушёл в модель как есть" : masked(t);
+      more = /не найдено/.test(t) ? "" : `В модель ушло: «${masked(det)}»`;
+    } else if (x.step === "Понимание") {
+      const [kind, place] = t.split("; место: ");
+      title = "Поняли смысл";
+      fact = `<span class="tag">${esc(kind)}</span>${place && place !== "не указано" ? `<span class="tag">${esc(place)}</span>` : `<span class="tag dim">место не указано</span>`}`;
+      more = "";
+    } else if (x.step === "Маршрут") {
+      ic = "route"; title = "Выбрали отдел";
+      const m = t.match(/^(.*) \(уверенность (\d+)%\)$/);
+      if (m) fact = `<b class="big-f">${esc(m[1].replace(/ \(.*\)$/, ""))}</b><span class="meter"><i style="width:${m[2]}%"></i></span><span class="num">${m[2]}%</span>`;
+      more = det ? `Другие варианты: ${det}` : "";
+    } else if (x.step === "Связь") {
+      ic = "link"; title = "Связали с похожими";
+      const m = t.match(/«(.+?)»: было (\d+), стало (\d+)/);
+      if (m) { fact = `<b class="big-f">${m[2]} → ${m[3]}</b><span>обращений в проблеме «${esc(m[1])}»</span>`; cls = "key"; }
+      more = det ? det.split("; ").map((s) => "· " + s).join("<br>") : "";
+      return node(ic, title, fact, cls, more, true);
+    } else if (x.step === "Повтор после починки") {
+      ic = "repeat"; title = "Поймали повтор"; cls = "hot";
+      const m = t.match(/инцидент (\S+) от (\d{4})-(\d\d)-(\d\d) \((\d+) дн\. назад\)/);
+      fact = m ? `<b class="big-f">снова через ${m[5]} дн.</b><span>здесь уже был инцидент ${esc(m[1])} от ${m[4]}.${m[3]} — проверить, устранена ли причина</span>` : masked(t);
+      more = "";
+    } else if (x.step === "Возможна общая причина") {
+      ic = "hyp"; title = "Гипотеза: общая причина"; cls = "soft";
+      const m = t.match(/^(.*) \(уверенность (\S+), гипотеза (\S+);/);
+      fact = m ? `<span class="pill-soft">${esc(m[3])} · уверенность ${esc(m[2])}</span><span>${esc(m[1])} — карточки не объединены</span>` : masked(t);
+    } else if (x.step === "Почему НЕ объединили") {
+      ic = "split"; title = "Не склеили — и объяснили почему"; cls = "trap";
+      const m = t.match(/^с «(.+?)» \((\S+)\): (.*)$/);
+      const pr = m && D.problems.find((p) => p.problem_id === m[2]);
+      const what = pr ? `${pr.title} · ${pr.size} обращ.` : m && m[1];
+      fact = m ? `<span class="neq">≠</span><span class="q">«${masked(what)}»</span><span class="why">${masked(m[3])}</span>` : masked(t);
+      more = "";
+    }
+    return node(ic, title, fact, cls, more);
+  }
+  function node(ic, title, fact, cls, more, open) {
+    return `<li class="st ${cls}"><span class="st-ic">${icon(ic)}</span><div class="st-b"><span class="st-t">${esc(title)}</span><div class="st-f">${fact}</div>${
+      more ? `<details class="st-more"${open ? "" : ""}><summary>основания</summary><div>${more}</div></details>` : ""}</div></li>`;
+  }
   function stepsHTML(a) {
-    const S = (a.steps || []).filter((x) => x.step !== "Черновик ответа");
+    const S = (a.steps || []).filter((x) => x.step !== "Черновик ответа" && x.step !== "Время");
     if (!S.length) return "";
-    return `<details class="basis steps" open><summary>Как система разобрала обращение</summary><ul>${S.map((x) =>
-      `<li><b>${esc(x.step)}</b><span>${masked(x.text)}</span>${x.detail && x.step !== "Связь" ? `<span class="det">${masked(x.detail)}</span>` : ""}</li>`).join("")}</ul></details>`;
+    /* у ловушки «проектор в 305» сервер пишет «Почему НЕ объединили» сам; у обращения, прилипшего к проблеме,
+       показываем ближайшего «соседа по месту с другой сутью» из why_not его группы — что НЕ склеено */
+    if (!S.some((x) => x.step === "Почему НЕ объединили")) {
+      const g = D.groups.find((x) => x.gid === a.gid);
+      const w = (g?.why_not || []).find((w) => w.kind === "то же место, другая суть" && /ауд\./.test(w.place || ""));
+      if (w) S.push({ step: "Почему НЕ объединили", text: `с «${w.text.replace(/\.$/, "")}» (${w.ref}): ${w.reason}` });
+    }
+    const tm = (a.steps || []).find((x) => x.step === "Время");
+    const llm = (a.steps || []).find((x) => x.step === "Понимание")?.detail || "";
+    const sec = (llm.match(/за ([\d.]+) с/) || [])[1];
+    const anim = !shown.has(a.id);
+    if (anim) { shown.add(a.id); sessionStorage.setItem("unipulse.steps.shown", JSON.stringify([...shown])); }
+    return `<section class="pipe${anim ? " anim" : ""}">
+      <header><b>Как система разобрала обращение</b><span>${sec && +sec >= 0.1 ? `модель ответила за ${esc(sec)} с · ` : ""}всё на сервере вуза, данные никуда не уходят</span></header>
+      <ol>${S.map((x, i) => stepNode(x, a).replace('<li class="st', `<li style="--i:${i}" class="st`)).join("")}</ol>
+    </section>`;
   }
   const KIND = { complaint: "Жалоба", question: "Вопрос", request: "Просьба" };
   const key = () => (mode === "group" ? "G:" : "A:") + cur;
@@ -235,7 +308,7 @@
         ${repeatLine(M.repeatOf(a))}
         ${replyBubbles((M.answered[a.id] || []).map((r) => Object.assign({}, r, { n: r.n })))}
       </div>`;
-    const box = $("#chatbox"); box.scrollTop = box.scrollHeight;
+    const box = $("#chatbox"); box.scrollTop = box.querySelector(".pipe.anim") ? 0 : box.scrollHeight;
   }
 
   function renderGroupChat(el) {

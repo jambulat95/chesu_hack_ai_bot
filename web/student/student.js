@@ -35,11 +35,25 @@
     log.innerHTML = items.map((x) => x.me
       ? `<div class="m me ${x.state === "fail" ? "fail" : ""}"><span class="b">${esc(x.text)}</span>${
           x.state === "fail" ? `<span class="t err">Не отправлено · <button type="button" data-retry="${x.i}">повторить</button></span>`
-          : `<span class="t">${hm(x.at)}${x.state === "sending" ? " · отправляется…" : " · ✓"}</span>`}</div>`
+          : `<span class="t">${hm(x.at)}${x.state === "sending" ? "" : " · ✓"}</span>`}</div>${
+        x.state === "sending" ? procHTML() : x.receipt ? receiptHTML(x) : ""}`
       : `<div class="m them ${seen.has(x.key) ? "" : "new"}"><span class="who">Сотрудник университета</span><span class="b">${esc(x.text)}</span><span class="t">${hm(x.at)}</span></div>`
     ).join("");
     replies.forEach((r) => seen.add(r.key));
     log.scrollTop = log.scrollHeight;
+  }
+
+  function procHTML() {
+    return `<div class="proc" role="status"><span><i></i>Скрываем личные данные</span><span><i></i>Разбираемся, о чём обращение</span><span><i></i>Ищем похожие и нужный отдел</span></div>`;
+  }
+  function receiptHTML(m) {
+    const r = m.receipt, fresh = r.fresh; r.fresh = false;
+    return `<div class="rcpt${fresh ? " fresh" : ""}">
+      <b><span class="ok">✓</span>Обращение принято<span class="id">${esc(m.id || "")}</span></b>
+      ${r.dept ? `<span>Передано: <em>${esc(r.dept)}</em></span>` : ""}
+      ${r.nth > 1 ? `<span>Об этой проблеме уже знают — вы ${r.nth}-й, кто о ней сообщил</span>` : ""}
+      ${r.hidden ? `<span class="dim">Перед обработкой скрыто: ${esc(r.hidden)}</span>` : ""}
+      <span class="dim">Ответит сотрудник — здесь же</span></div>`;
   }
 
   async function deliver(m) {
@@ -49,6 +63,12 @@
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.status);
       m.id = j.appeal.id; m.masked = j.appeal.text; m.state = "sent";
+      /* квитанция студенту: куда передано, знают ли уже о проблеме, что скрыто — только факты из ответа сервера */
+      const st = (k) => (j.appeal.steps || []).find((x) => x.step === k)?.text || "";
+      const link = st("Связь").match(/было (\d+), стало (\d+)/);
+      m.receipt = { dept: st("Маршрут").replace(/ \(уверенность.*$/, "").replace(/ \(.*\)$/, ""),
+        nth: link ? +link[2] : 0, hidden: /^скрыто:/.test(st("Маскирование")) ? st("Маскирование").replace(/^скрыто:\s*/, "") : "",
+        fresh: true };
     } catch (_) { m.state = "fail"; }
     save(); render();
   }

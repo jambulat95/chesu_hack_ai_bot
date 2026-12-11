@@ -189,9 +189,47 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .msg { max-width: 92%; }
 }
 
-/* шаги разбора живого обращения */
-.steps { align-self: stretch; background: var(--panel); border-radius: 12px; padding: 10px 14px; }
-.steps li .det { font-size: 12px; color: var(--ink-4); }
+/* конвейер разбора живого обращения */
+.pipe { align-self: stretch; background: #fff; border-radius: 20px; padding: 18px 20px 8px; border: 1px solid var(--line); }
+.pipe header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 14px; }
+.pipe header b { font-size: 15px; font-weight: 600; }
+.pipe header span { font-size: 12.5px; color: var(--ink-3); }
+.pipe ol { list-style: none; margin: 0; padding: 0; position: relative; }
+.st { position: relative; display: flex; gap: 14px; padding: 0 0 16px; }
+.st:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 34px; bottom: 2px; width: 1.5px; background: var(--line-2); }
+.st-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--panel); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+.st-ic svg { width: 16px; height: 16px; }
+.st-b { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; padding-top: 1px; }
+.st-t { font-size: 12px; color: var(--ink-3); letter-spacing: .01em; }
+.st-f { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; line-height: 1.45; color: var(--ink); }
+.st-f > span:not(.tag):not(.meter):not(.num):not(.pill-soft):not(.neq):not(.q) { color: var(--ink-2); }
+.big-f { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.tag { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--panel); color: var(--ink); }
+.tag.dim { color: var(--ink-3); }
+.meter { width: 110px; height: 6px; border-radius: 99px; background: var(--panel); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--ink); border-radius: 99px; transform-origin: left; }
+.num { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+.st.key .st-ic { background: var(--ink); color: #fff; }
+.st.hot .st-ic { background: var(--hot); color: #fff; }
+.st.hot .big-f { color: var(--hot); }
+.st.soft .st-ic { background: #fff; border: 1.5px dashed var(--ink-4); color: var(--ink-2); }
+.st.trap .st-ic { background: var(--panel); color: var(--ink-2); }
+.st.trap .q { font-weight: 500; color: var(--ink); }
+.st.trap .neq { font-size: 18px; font-weight: 600; color: var(--ink-3); line-height: 1; }
+.st.trap .why { flex-basis: 100%; }
+.st-more summary { cursor: pointer; font-size: 12px; color: var(--ink-3); list-style: none; width: max-content; }
+.st-more summary::-webkit-details-marker { display: none; }
+.st-more summary::after { content: " ›"; }
+.st-more[open] summary::after { content: " ⌄"; }
+.st-more div { margin-top: 6px; font-size: 12.5px; line-height: 1.55; color: var(--ink-3); }
+/* появление по очереди */
+.pipe.anim .st { opacity: 0; animation: st-in .45s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(var(--i) * 420ms + 150ms); }
+.pipe.anim .st .meter i { animation: meter-in .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 420ms + 400ms); }
+.pipe.anim .st.hot .st-ic { animation: st-in .45s both, hot-ping 1.4s ease-out; animation-delay: calc(var(--i) * 420ms + 150ms); }
+@keyframes st-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes meter-in { from { transform: scaleX(0); } }
+@keyframes hot-ping { 0% { box-shadow: 0 0 0 0 rgba(224,86,31,.45); } 100% { box-shadow: 0 0 0 14px rgba(224,86,31,0); } }
+@media (prefers-reduced-motion: reduce) { .pipe.anim .st, .pipe.anim .st * { animation: none !important; opacity: 1 !important; } }
 
 /* (выбор получателей в переписке убран 11.12 — только кружками в списке слева) */
 
