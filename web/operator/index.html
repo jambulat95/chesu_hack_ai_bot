@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отдел — UniPulse</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<link rel="stylesheet" href="operator.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%23E0561F%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3E%D0%9E%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="hdr">
+  <div class="logo"><span class="mark">О</span><b>Отдел</b></div>
+  <span class="sep"></span>
+  <select id="dept" aria-label="Отдел"></select>
+  <div class="right">
+    <span class="src" id="src"><span class="dot"></span><span>загрузка…</span></span>
+    <nav class="links" aria-label="Другие сервисы"><a href="../pulse/">Обзор</a><a href="../student/">Новое обращение</a></nav>
+    <span class="me"><span>Оператор</span><span class="av">ОП</span></span>
+  </div>
+</header>
+<div class="desk">
+  <section class="col col-list" aria-label="Обращения отдела">
+    <div class="seg" role="tablist">
+      <button data-tab="todo" aria-pressed="true">Ждут ответа <span class="n" id="n-todo"></span></button>
+      <button data-tab="done" aria-pressed="false">Отвечено <span class="n" id="n-done"></span></button>
+    </div>
+    <div class="scroll" id="list"></div>
+  </section>
+  <section class="col col-chat" id="chat" aria-label="Переписка"></section>
+  <section class="col col-ans" id="ans" aria-label="Ответ"></section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="operator.js"></script>
+</body>
+</html>

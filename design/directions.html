@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniPulse — эскизы трёх направлений</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #e9e9ea; font: 14px/1.5 system-ui, sans-serif; color: #222; padding: 32px 24px 80px; }
+  .intro { max-width: 1240px; margin: 0 auto 28px; color: #555; }
+  .intro h1 { font-size: 20px; color: #111; margin-bottom: 4px; }
+  .dir-head { max-width: 1240px; margin: 48px auto 12px; display: flex; gap: 12px; align-items: baseline; }
+  .dir-head h2 { font-size: 18px; color: #111; }
+  .dir-head p { color: #666; }
+
+  /* ---------- общий каркас, всё через токены ---------- */
+  .frame { max-width: 1240px; margin: 0 auto; background: var(--bg); color: var(--fg); font-family: var(--sans);
+           border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; }
+  .mono { font-family: var(--mono); font-size: .92em; }
+  .num { font-variant-numeric: tabular-nums; }
+  .top { height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  .logo { font-weight: 650; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .logo i { width: 18px; height: 18px; border-radius: 5px; background: var(--accent); display: inline-block; }
+  .top .svc { color: var(--muted); }
+  .top .sp { flex: 1; }
+  .top .dept { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 3px 10px; color: var(--fg2); }
+  .app { display: grid; grid-template-columns: 340px 1fr; height: 640px; }
+
+  /* очередь */
+  .queue { border-right: 1px solid var(--line); background: var(--surface); overflow: hidden; }
+  .qhead { padding: 14px 16px 10px; display: flex; align-items: baseline; gap: 8px; }
+  .qhead b { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  .qhead span { color: var(--muted); }
+  .tabs { display: flex; gap: 4px; padding: 0 12px 10px; border-bottom: 1px solid var(--line); }
+  .tabs span { padding: 3px 9px; border-radius: var(--r-sm); color: var(--muted); }
+  .tabs span.on { background: var(--sel); color: var(--fg); }
+  .item { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .item.on { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
+  .item .t { font-weight: 550; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .n { font-weight: 600; color: var(--fg2); text-align: right; }
+  .item .m { color: var(--muted); font-size: 12.5px; grid-column: 1 / -1; display: flex; gap: 8px; }
+  .tag { font-size: 11.5px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--fg2); }
+  .tag.warn { color: var(--warn-fg); background: var(--warn-bg); border-color: transparent; }
+  .tag.q { color: var(--info-fg); background: var(--info-bg); border-color: transparent; }
+
+  /* группа */
+  .main { overflow: hidden; display: flex; flex-direction: column; }
+  .ghead { padding: 20px 28px 14px; border-bottom: 1px solid var(--line); }
+  .ghead h3 { font-size: var(--h-size); font-weight: var(--h-weight); letter-spacing: var(--h-track); line-height: 1.2; }
+  .ghead .meta { color: var(--muted); margin-top: 4px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .repeat { margin-top: 10px; display: inline-flex; gap: 8px; align-items: center; color: var(--warn-fg); background: var(--warn-bg); padding: 4px 10px; border-radius: var(--r-sm); font-size: 12.5px; }
+  .body { padding: 14px 28px; flex: 1; overflow: hidden; }
+  .ap { display: grid; grid-template-columns: 74px 1fr 18px; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); align-items: baseline; }
+  .ap .id { color: var(--muted); }
+  .ap .x { color: var(--faint); }
+  .ap time { display: block; color: var(--muted); font-size: 12px; }
+  .more { padding: 8px 0 0 86px; color: var(--accent-fg); }
+  .why { margin: 10px 0 0 86px; color: var(--fg2); display: flex; gap: 6px; align-items: center; }
+  .why svg { width: 14px; height: 14px; }
+
+  /* ответ */
+  .reply { margin: 0 28px 22px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); }
+  .rhead { padding: 8px 14px; border-bottom: 1px solid var(--line-soft); display: flex; gap: 8px; color: var(--muted); font-size: 12.5px; }
+  .rhead .ai { color: var(--accent-fg); }
+  .rtext { padding: 12px 14px; color: var(--fg); }
+  .ref { color: var(--accent-fg); border-bottom: 1px dotted currentColor; font-size: .92em; }
+  .ract { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line-soft); }
+  .btn { border-radius: var(--r-sm); padding: 7px 14px; font: inherit; font-weight: 550; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+  .btn.pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .btn kbd { font-family: var(--mono); font-size: 11px; opacity: .75; }
+  .ract .sp { flex: 1; }
+  .ract .note { color: var(--muted); font-size: 12px; }
+
+  /* полоса пульса */
+  .pulse { border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg); }
+  .kpi { padding: 16px 20px; border-right: 1px solid var(--line); }
+  .kpi:last-child { border-right: 0; }
+  .kpi .l { color: var(--muted); font-size: 12.5px; }
+  .kpi .v { font-size: var(--kpi-size); font-weight: var(--kpi-weight); letter-spacing: var(--kpi-track); line-height: 1.15; margin-top: 2px; font-family: var(--kpi-font); }
+  .kpi .d { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+  .kpi .d .up { color: var(--danger-fg); } .kpi .d .down { color: var(--ok-fg); }
+  .kpi svg { display: block; margin-top: 8px; width: 100%; height: 28px; }
+  .caption { max-width: 1240px; margin: 10px auto 0; color: #666; font-size: 13px; }
+
+  /* ---------- A. Диспетчерская ---------- */
+  .A { --sans: -apple-system, "SF Pro Text", system-ui, sans-serif; --mono: "SF Mono", Menlo, monospace; --kpi-font: var(--sans);
+       --bg: oklch(0.985 0.002 255); --surface: oklch(1 0 0); --sel: oklch(0.955 0.012 260);
+       --line: oklch(0.91 0.006 255); --line-soft: oklch(0.945 0.004 255); --line-strong: oklch(0.86 0.008 255);
+       --fg: oklch(0.21 0.015 260); --fg2: oklch(0.40 0.015 260); --muted: oklch(0.54 0.012 260); --faint: oklch(0.75 0.008 260);
+       --accent: oklch(0.50 0.17 262); --accent-fg: oklch(0.47 0.17 262); --on-accent: #fff;
+       --warn-fg: oklch(0.48 0.12 65); --warn-bg: oklch(0.96 0.04 85); --info-fg: oklch(0.45 0.08 230); --info-bg: oklch(0.95 0.025 230);
+       --ok-fg: oklch(0.52 0.13 150); --danger-fg: oklch(0.55 0.19 27);
+       --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
+       --h-size: 20px; --h-weight: 600; --h-track: -.015em; --kpi-size: 26px; --kpi-weight: 600; --kpi-track: -.02em; }
+
+  /* ---------- B. Реестр ---------- */
+  .B { --sans: "PT Sans", "IBM Plex Sans", sans-serif; --mono: "PT Mono", "IBM Plex Mono", monospace; --kpi-font: var(--sans);
+       --bg: oklch(0.975 0.008 85); --surface: oklch(0.993 0.004 85); --sel: oklch(0.945 0.014 80);
+       --line: oklch(0.89 0.012 80); --line-soft: oklch(0.93 0.01 80); --line-strong: oklch(0.83 0.015 80);
+       --fg: oklch(0.24 0.012 60); --fg2: oklch(0.41 0.012 60); --muted: oklch(0.53 0.012 60); --faint: oklch(0.74 0.01 60);
+       --accent: oklch(0.47 0.15 28); --accent-fg: oklch(0.46 0.15 28); --on-accent: #fff;
+       --warn-fg: oklch(0.47 0.10 70); --warn-bg: oklch(0.94 0.045 85); --info-fg: oklch(0.42 0.06 240); --info-bg: oklch(0.94 0.02 240);
+       --ok-fg: oklch(0.50 0.10 150); --danger-fg: oklch(0.50 0.16 28);
+       --r-sm: 3px; --r-md: 4px; --r-lg: 6px;
+       --h-size: 22px; --h-weight: 700; --h-track: -.01em; --kpi-size: 28px; --kpi-weight: 700; --kpi-track: -.015em; }
+  .B .ref { border: 0; vertical-align: super; font-size: 10.5px; font-weight: 700; }
+  .B .ghead h3 { font-family: "PT Serif", Georgia, serif; }
+  .B .kpi .v { font-family: "PT Serif", Georgia, serif; }
+  .B .item.on { box-shadow: inset 3px 0 0 var(--accent); }
+  .B .srcs { padding: 0 14px 10px; color: var(--muted); font-size: 12px; }
+
+  /* ---------- C. Пульс ---------- */
+  .C { --sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --mono: Menlo, "SF Mono", monospace; --kpi-font: var(--sans);
+       --bg: oklch(1 0 0); --surface: oklch(1 0 0); --sel: oklch(0.965 0 0);
+       --line: oklch(0.92 0 0); --line-soft: oklch(0.95 0 0); --line-strong: oklch(0.85 0 0);
+       --fg: oklch(0.16 0 0); --fg2: oklch(0.36 0 0); --muted: oklch(0.52 0 0); --faint: oklch(0.75 0 0);
+       --accent: oklch(0.16 0 0); --accent-fg: oklch(0.50 0.13 162); --on-accent: #fff; --signal: oklch(0.64 0.15 162);
+       --warn-fg: oklch(0.48 0.12 65); --warn-bg: oklch(0.96 0.04 85); --info-fg: oklch(0.42 0.02 260); --info-bg: oklch(0.95 0 0);
+       --ok-fg: oklch(0.48 0.10 230); --danger-fg: oklch(0.55 0.19 27);
+       --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+       --h-size: 24px; --h-weight: 600; --h-track: -.025em; --kpi-size: 38px; --kpi-weight: 600; --kpi-track: -.04em; }
+  .C .logo i { background: var(--signal); border-radius: 50%; }
+  .C .item.on { box-shadow: inset 2px 0 0 var(--signal); }
+  .C .kpi { padding: 20px 24px; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>UniPulse — эскизы трёх направлений</h1>
+  <p>Один и тот же экран оператора ИТ-службы и полоса KPI Пульса в трёх обликах. Открытая группа, регламент и KPI взяты из <span style="font-family:Menlo">out/result_dev_embed.json</span> (dev, 317 обращений). Соседние строки очереди и спарклайны, кроме первого, — иллюстрация для эскиза. Шрифты здесь — системные заменители (SF / PT Sans / Helvetica): Inter, IBM Plex и Geist подключу локально после выбора.</p>
+</div>
+<div id="root"></div>
+
+<script>
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  move: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+  rot: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+  x: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+};
+const WEEKS = [9,18,18,12,16,20,17,16,15,28,45,48,28,22];
+function spark(data, color) {
+  const w = 200, h = 28, max = Math.max(...data), min = Math.min(...data);
+  const pts = data.map((v, i) => `${(i / (data.length - 1) * w).toFixed(1)},${(h - 3 - (v - min) / (max - min) * (h - 6)).toFixed(1)}`).join(' ');
+  const last = pts.split(' ').pop().split(',');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="2.5" fill="${color}"/></svg>`;
+}
+const QUEUE = [
+  { t: 'Пропала сеть · корп. 3', n: 6, m: ['16–17 нояб', '<span class="tag warn">повтор?</span>'], on: true },
+  { t: 'UComplex недоступен', n: 5, m: ['17 нояб', 'несколько корпусов'] },
+  { t: 'Компьютеры не видят сеть · ауд. 3-318', n: 3, m: ['14 нояб'] },
+  { t: 'Принтер печатает пустые листы · ауд. 323', n: 1, m: ['13 нояб'] },
+  { t: 'Как восстановить пароль от UComplex?', n: 1, m: ['<span class="tag q">вопрос</span>', '12 нояб'] },
+  { t: 'Не работает проектор · ауд. 3-305', n: 1, m: ['12 нояб'] },
+  { t: 'Нет доступа к корпоративной почте', n: 2, m: ['11 нояб'] },
+];
+const APPEALS = [
+  ['A-0216', '16 нояб, 08:51', 'Wi-Fi то появляется, то пропадает, работать невозможно.'],
+  ['A-0223', '17 нояб, 10:08', 'Пропала сеть в корп. 3, ничего не грузится.'],
+  ['A-0227', '17 нояб, 13:57', 'Интернет лёг в корп. 3, уже вторую пару сидим без сети.'],
+];
+function frame(cls, opts) {
+  const ref = (txt, n) => cls === 'B' ? `<span class="ref">${n}</span>` : `<span class="ref">${txt}</span>`;
+  const sparkColor = cls === 'C' ? 'oklch(0.64 0.15 162)' : cls === 'B' ? 'oklch(0.47 0.15 28)' : 'oklch(0.50 0.17 262)';
+  const muted = cls === 'B' ? 'oklch(0.53 0.012 60)' : 'oklch(0.6 0.01 260)';
+  return `
+  <div class="frame ${cls}">
+    <div class="top"><span class="logo"><i></i>UniPulse</span><span class="svc">Рабочее место оператора</span><span class="sp"></span><span class="dept">ИТ-служба</span></div>
+    <div class="app">
+      <aside class="queue">
+        <div class="qhead"><b>Входящие</b><span class="num">7 групп · 19 обращений</span></div>
+        <div class="tabs"><span class="on">Ждут ответа</span><span>Отвечено</span></div>
+        ${QUEUE.map(q => `<div class="item${q.on ? ' on' : ''}"><span class="t">${q.t}</span><span class="n num">${q.n}</span><span class="m">${q.m.join('<span>·</span>')}</span></div>`).join('')}
+      </aside>
+      <section class="main">
+        <div class="ghead">
+          <h3>Пропала сеть в корпусе 3</h3>
+          <div class="meta num"><span>6 обращений</span><span>16–17 ноября</span><span>Корпус 3</span><span class="mono">G001-I03</span></div>
+          <div class="repeat">${ICON.rot}Похоже на повтор: в корпусе 3 уже был сбой 10–12 ноября, 7 обращений</div>
+        </div>
+        <div class="body">
+          ${APPEALS.map(a => `<div class="ap"><span class="id mono">${a[0]}</span><span>${a[2]}<time class="num">${a[1]}</time></span><span class="x">${ICON.x}</span></div>`).join('')}
+          <div class="more">Ещё 3 обращения</div>
+          <div class="why">${ICON.chev}Почему вместе</div>
+        </div>
+        <div class="reply">
+          <div class="rhead"><span class="ai">Черновик модели</span><span>·</span><span>ответ уйдёт всем 6 после одобрения</span></div>
+          <div class="rtext">Здравствуйте! Мы знаем о сбое сети в корпусе 3 — поступило 6 обращений, заявка передана дежурному инженеру ИТ-службы. По регламенту инженер выезжает на место в течение 1 часа, устранение — 1 рабочий день${ref(' REG-IT-01', 1)}. Сообщим, когда сеть восстановят.</div>
+          ${cls === 'B' ? '<div class="srcs"><b>1</b> REG-IT-01 «Устранение сетевых инцидентов»: реакция 1 час, устранение 1 рабочий день</div>' : ''}
+          <div class="ract"><button class="btn pri">${ICON.check}Одобрить для 6 <kbd>⌘↵</kbd></button><button class="btn">${ICON.move}Не наш отдел</button><span class="sp"></span><span class="note">Система ничего не отправляет сама</span></div>
+        </div>
+      </section>
+    </div>
+    <div class="pulse">
+      <div class="kpi"><div class="l">Обращений за неделю</div><div class="v num">22</div><div class="d num"><span class="down">−21%</span><span>к прошлой</span></div>${spark(WEEKS, sparkColor)}</div>
+      <div class="kpi"><div class="l">Системных проблем</div><div class="v num">49</div><div class="d"><span>за семестр</span></div>${spark([3,6,9,11,14,17,20,23,26,32,39,44,47,49], muted)}</div>
+      <div class="kpi"><div class="l">Обращений в проблемах</div><div class="v num">79%</div><div class="d num"><span>249 из 317</span></div>${spark([40,52,58,60,63,66,68,70,71,74,77,78,79,79], muted)}</div>
+      <div class="kpi"><div class="l">Больше всего у</div><div class="v">ИТ</div><div class="d num"><span>93 обращения · 29%</span></div>${spark([3,6,5,4,5,6,5,4,5,12,19,17,8,6], muted)}</div>
+    </div>
+  </div>`;
+}
+const DIRS = [
+  ['A', 'A. Диспетчерская', 'Холодный серый, кобальт только на действиях, плотно, клавиатура. Ближе к Linear / Raycast.'],
+  ['B', 'B. Реестр', 'Тёплая бумага, чернильно-красный акцент, заголовки с засечками, источники — сноски как в документе.'],
+  ['C', 'C. Пульс', 'Чёрное на белом, изумрудный сигнал как «пульс», крупные числа. Ближе к Vercel / Stripe.'],
+];
+document.getElementById('root').innerHTML = DIRS.map(([c, h, p]) => `<div class="dir-head"><h2>${h}</h2><p>${p}</p></div>${frame(c)}`).join('');
+</script>
+</body>
+</html>

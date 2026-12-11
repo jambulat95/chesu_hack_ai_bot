@@ -34,6 +34,12 @@ from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
 
+from .drafts import plural
+
+
+def _n_appeals(n: int) -> str:
+    return f"{n} {plural(n, 'обращение', 'обращения', 'обращений')}"
+
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -117,7 +123,8 @@ def new_appeal_row(body: dict, base: pd.DataFrame, n_added: int) -> dict:
         last = base["ts"].max() if "ts" in base and base["ts"].notna().any() else pd.Timestamp(datetime.now())
         ts = last + timedelta(hours=1 + n_added)
     return {"id": f"NEW-{n_added + 1:03d}", "date": ts.strftime("%Y-%m-%d %H:%M"), "text": text,
-            "building": str(body.get("building") or "").strip(), "room": str(body.get("room") or "").strip(), "ts": ts}
+            "building": str(body.get("building") or "").strip(), "room": str(body.get("room") or "").strip(), "ts": ts,
+            "live": True}   # живое: приписывается к готовым проблемам, базу не перестраивает (group.py)
 
 
 def explain_new(ui: dict, a: dict, g: dict, p: dict | None, before: list, text: str, llm_note: str,
@@ -143,10 +150,10 @@ def explain_new(ui: dict, a: dict, g: dict, p: dict | None, before: list, text: 
         was = len(old & mine) if old & mine else 0
         if was:
             extra = len(mine) - was
-            txt = (f"присоединено к известной проблеме «{p['title']}»: было {was}, стало {p['size']} обращений"
+            txt = (f"присоединено к известной проблеме «{p['title']}»: было {was}, стало {_n_appeals(p['size'])}"
                    + (f" (ещё {extra} подтянулось при пересчёте)" if extra > 0 else ""))
         else:
-            txt = f"новая проблема «{p['title']}»: {p['size']} обращений"
+            txt = f"новая проблема «{p['title']}»: {_n_appeals(p['size'])}"
         steps.append({"step": "Связь", "text": txt, "detail": "; ".join(g.get("why_merged") or [])})
     else:
         steps.append({"step": "Связь", "text": "одиночное обращение — похожих в том же месте и по сути нет", "detail": ""})

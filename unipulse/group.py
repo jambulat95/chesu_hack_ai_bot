@@ -13,6 +13,13 @@
   размах инцидента ≤ incident_window дней.
 Группы из одного обращения — одиночные (problem_id пустой).
 
+Живые обращения (live=True, приходят из формы студента / POST /api/appeal) НЕ участвуют в кластеризации: база
+  кластеризуется ровно как без них, затем каждое живое приписывается к уже собранной проблеме (или к одиночному
+  обращению базы, образуя новую проблему) по тем же правилам, что проход 2: похожесть top-k ≥ порога, запрет по
+  зданию, бонус за ту же аудиторию, отрыв от второго кандидата. Иначе одно новое обращение перестраивает пограничные
+  кластеры (average linkage) и счётчик проблемы на экране руководства может уменьшиться. Метки проблем считаются
+  по базе — номера не прыгают.
+
 Результат не зависит от порядка входа: все шаги — детерминированные argmax с разрывом ничьих по индексу.
 """
 from __future__ import annotations
@@ -131,7 +138,8 @@ def split_incidents(members: list[int], t: np.ndarray, room_keys: list[str], win
 
 
 def group(V: np.ndarray, buildings: list[str], rooms: list[str], times, depts: list[str] | None = None,
-          eligible: list[bool] | None = None, params: Params | None = None) -> GroupResult:
+          eligible: list[bool] | None = None, params: Params | None = None,
+          live: list[bool] | None = None) -> GroupResult:
     """V — нормированные эмбеддинги (n×d); buildings — каноническое здание или ''; rooms — номер или '';
     times — pandas Timestamp/NaT; depts — отдел маршрутизатора; eligible — кого группировать (жалобы)."""
     p = params or Params()
@@ -147,8 +155,9 @@ def group(V: np.ndarray, buildings: list[str], rooms: list[str], times, depts: l
         d = np.array(depts)
         S = S - p.dept_penalty * (d[:, None] != d[None, :])
 
-    located = [i for i in range(n) if eligible[i] and buildings[i]]
-    unlocated = [i for i in range(n) if eligible[i] and not buildings[i]]
+    live = live if live is not None else [False] * n
+    located = [i for i in range(n) if eligible[i] and buildings[i] and not live[i]]
+    unlocated = [i for i in range(n) if eligible[i] and not buildings[i] and not live[i]]
 
     # Проход 1
     cl_loc, blocked = agglomerate(S, located, buildings, p.threshold)
@@ -198,6 +207,33 @@ def group(V: np.ndarray, buildings: list[str], rooms: list[str], times, depts: l
             final.append((rest, ""))
     final.sort(key=lambda x: (-len(x[0]), x[0][0]))
 
+    # Живые обращения: приписать к готовым проблемам базы (порядок проблем и метки не меняются)
+    live_cands: dict[int, list[int]] = {}
+    if any(live):
+        for i in [j for j in range(n) if live[j] and eligible[j]]:
+            opts = []   # (счёт, номер в final); одиночные жалобы базы лежат в final кластерами из одного
+            for fi, (m, b) in enumerate(final):
+                if buildings[i] and b and b != buildings[i]:
+                    continue                      # запрет: разные здания
+                if not buildings[i] and b and np.min(np.abs(t[m] - t[i])) > p.time_window:
+                    continue                      # как проход 2: без места — только к свежему кластеру со зданием
+                s_ = score(i, m)
+                if rooms[i] and any(rooms[x] == rooms[i] for x in m):
+                    s_ += p.room_bonus
+                if s_ >= p.threshold:
+                    opts.append((s_, fi))
+            if not opts:
+                continue
+            opts.sort(key=lambda x: (-x[0], x[1]))
+            best, second = opts[0], (opts[1][0] if len(opts) > 1 else -1.0)
+            if not buildings[i] and best[0] - second < p.margin:
+                live_cands[i] = [o[1] for o in opts if best[0] - o[0] < p.margin]
+                continue
+            m, b = final[best[1]]
+            final[best[1]] = (sorted(m + [i]), b or buildings[i])
+            if not buildings[i] and b:
+                attach[i] = -1                    # «место не указано» — приклеено к проблеме со зданием
+
     problem = [""] * n
     incident = [""] * n
     building_of, members_of = {}, {}
@@ -225,6 +261,10 @@ def group(V: np.ndarray, buildings: list[str], rooms: list[str], times, depts: l
             or f"single:{loc_clusters[ci][0][0]}"
 
     candidates = {i: sorted({lab_of(ci) for ci in cis}) for i, cis in candidates_idx.items() if not problem[i]}
+    for i, fis in live_cands.items():
+        labs = sorted({problem[final[fi][0][0]] for fi in fis if problem[final[fi][0][0]]})
+        if labs and not problem[i]:
+            candidates[i] = labs
     blocked_lab = []
     for a, b, s, why in blocked:
         la, lb = problem[a[0]] or f"single:{a[0]}", problem[b[0]] or f"single:{b[0]}"

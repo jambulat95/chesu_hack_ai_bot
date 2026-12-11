@@ -1,9 +1,14 @@
-"""LLM-клиент Ollama с цепочкой резервов — только локальные модели, данные наружу не уходят.
+"""LLM-клиент с цепочкой резервов — только свои модели, данные во внешние API не уходят.
 
 Цепочка:  кэш → Qwen3-14B на домашнем ПК (Tailscale, UNIPULSE_LLM_URL) → Qwen3-4B на MacBook (Ollama локально)
           → None (вызывающий код использует шаблон / правила; режим без LLM полностью рабочий).
 
-Запрос: POST /api/chat, "think": false, "format": <JSON-схема>, temperature 0, seed 42.
+Два вида серверов (api):
+  ollama — POST /api/chat, "think": false, "format": <JSON-схема>; проверка /api/tags.
+  openai — llama.cpp llama-server (домашний ПК): POST /v1/chat/completions с ключом (Authorization: Bearer),
+           response_format json_schema (сервер ограничивает вывод грамматикой — рассуждать модели некогда, первый
+           токен «{»); без схемы — chat_template_kwargs.enable_thinking = false; проверка /health.
+Общее: temperature 0, seed 42; <think> вырезается в любом случае.
 Ответ: JSON проверяется по схеме (+ своя функция проверки); невалидный → 1 повтор → следующий сервер.
 Кэш: out/cache/llm/<задача>/<sha1(model + prompt_version + system + user + schema)>.json.
   При поиске в кэше перебираются модели по порядку цепочки: ответ 14B из кэша используется,
@@ -11,8 +16,12 @@
 Лог: out/logs/llm.jsonl — время, сервер, задержка, валидность JSON, ошибка.
 
 Переменные окружения:
-  UNIPULSE_LLM_URL          http://<tailscale-ip>:11434   (домашний ПК; не задано → пропускаем)
-  UNIPULSE_LLM_MODEL        qwen3:14b
+  UNIPULSE_LLM_URL          https://<имя>.ts.net  или  http://<tailscale-ip>:11434   (домашний ПК; не задано → пропускаем)
+  UNIPULSE_LLM_API          openai | ollama   (по умолчанию: ollama, если в адресе порт 11434, иначе openai)
+  UNIPULSE_LLM_KEY          ключ llama-server (--api-key); в лог и кэш не пишется
+  UNIPULSE_LLM_MODEL        qwen3:14b   (для llama-server — логическое имя: оно входит в ключ кэша)
+  UNIPULSE_LLM_TIMEOUT      30          (с на запрос)
+  UNIPULSE_LLM_WORKERS      4           (потоков в map; у llama-server 3 слота — лишний подождёт в очереди)
   UNIPULSE_LLM_LOCAL_URL    http://localhost:11434        ("" → отключить локальный резерв)
   UNIPULSE_LLM_LOCAL_MODEL  qwen3:4b
   UNIPULSE_LLM_OFFLINE=1    только кэш, без сетевых запросов (демо без сети)
@@ -38,9 +47,10 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / "out" / "cache" / "llm"
 LOG_PATH = ROOT / "out" / "logs" / "llm.jsonl"
 
-TIMEOUT = 30.0          # с, на один запрос
+TIMEOUT = float(os.environ.get("UNIPULSE_LLM_TIMEOUT", "30"))   # с, на один запрос
+WORKERS = int(os.environ.get("UNIPULSE_LLM_WORKERS", "4"))
 RETRIES = 1             # повторов на сервер при ошибке/невалидном JSON
-HEALTH_TIMEOUT = 2.0    # с, проверка /api/tags
+HEALTH_TIMEOUT = 3.0    # с, проверка /api/tags или /health (через Tailscale бывает ~1 с)
 DOWN_FOR = 60.0         # с, сколько не трогать упавший сервер
 # Модели, ответы которых ищем в кэше всегда (сильнее — раньше), даже если их сервера сейчас нет в цепочке
 CACHE_MODELS = ["qwen3:14b", "qwen3:4b"]
@@ -51,6 +61,8 @@ class Backend:
     name: str
     url: str
     model: str
+    api: str = "ollama"           # ollama | openai
+    key: str = field(default="", repr=False)   # ключ не печатается в repr/логах
     down_until: float = 0.0
 
     @property
@@ -76,7 +88,9 @@ def default_backends() -> list[Backend]:
     out = []
     home = os.environ.get("UNIPULSE_LLM_URL", "").strip()
     if home:
-        out.append(Backend("home", home.rstrip("/"), os.environ.get("UNIPULSE_LLM_MODEL", "qwen3:14b")))
+        api = os.environ.get("UNIPULSE_LLM_API", "").strip() or ("ollama" if ":11434" in home else "openai")
+        out.append(Backend("home", home.rstrip("/"), os.environ.get("UNIPULSE_LLM_MODEL", "qwen3:14b"),
+                           api=api, key=os.environ.get("UNIPULSE_LLM_KEY", "").strip()))
     local = os.environ.get("UNIPULSE_LLM_LOCAL_URL", "http://localhost:11434").strip()
     if local:
         out.append(Backend("local", local.rstrip("/"), os.environ.get("UNIPULSE_LLM_LOCAL_MODEL", "qwen3:4b")))
@@ -128,6 +142,12 @@ class LLM:
         if cached and now - cached[0] < DOWN_FOR:
             return cached[1]
         try:
+            if b.api == "openai":
+                # /health у llama-server без ключа; ключ проверится первым запросом (401 → сервер выключаем)
+                r = requests.get(f"{b.url}/health", timeout=HEALTH_TIMEOUT)
+                ok = r.ok and r.json().get("status") == "ok"
+                self._health[b.url] = (now, ok)
+                return ok
             r = requests.get(f"{b.url}/api/tags", timeout=HEALTH_TIMEOUT)
             ok = r.ok
             if ok:
@@ -142,7 +162,8 @@ class LLM:
         return ok
 
     def status(self) -> list[dict]:
-        return [{"backend": b.name, "url": b.url, "model": b.model, "up": self.healthy(b)} for b in self.backends]
+        return [{"backend": b.name, "url": b.url, "model": b.model, "api": b.api, "key": bool(b.key),
+                 "up": self.healthy(b)} for b in self.backends]
 
     @staticmethod
     def _validate(data, schema, check):
@@ -160,10 +181,14 @@ class LLM:
                   check=None, options: dict | None = None) -> LLMResult:
         """Вернёт проверенный JSON или LLMResult(data=None, source='fallback').
         check(data) → None | 'текст ошибки' — своя проверка (ID существуют, цитаты дословны…)."""
-        # 1. Кэш: по моделям в порядке цепочки (ответ сильной модели предпочтительнее)
+        # 1. Кэш: по моделям от сильной к слабой. Если до кэша слабой модели есть ЖИВОЙ сервер более сильной —
+        #    спрашиваем его: иначе старый кэш 4B навсегда заслонил бы 14B (найдено 11.12 на первом прогоне 14B).
         models = list(dict.fromkeys([b.model for b in self.backends] + CACHE_MODELS))
         models.sort(key=lambda m: CACHE_MODELS.index(m) if m in CACHE_MODELS else -1)
         for model in models:
+            if any(b.model == model and self.healthy(b) for b in self.backends) and not \
+                    self._cache_path(task, self._key(model, prompt_version, system, user, schema)).exists():
+                break
             p = self._cache_path(task, self._key(model, prompt_version, system, user, schema))
             if p.exists():
                 try:
@@ -183,14 +208,18 @@ class LLM:
                 t0 = time.time()
                 rec = {"t": t0, "task": task, "backend": b.name, "model": b.model, "attempt": attempt}
                 try:
-                    r = requests.post(f"{b.url}/api/chat", timeout=self.timeout, json={
-                        "model": b.model, "stream": False, "think": False, "format": schema,
-                        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                        "options": {"temperature": 0, "seed": 42, **(options or {})},
-                    })
+                    r = self._post(b, system, user, schema, options)
                     lat = time.time() - t0
+                    if r.status_code in (401, 403):
+                        b.down_until = time.time() + 10 * DOWN_FOR   # неверный ключ: повторять бессмысленно
+                        self._health[b.url] = (time.time(), False)
+                        rec.update(latency=round(lat, 2), valid_json=False, error=f"HTTP {r.status_code}: ключ")
+                        self._log(rec)
+                        self.stats["errors"] += 1
+                        attempts.append(f"{b.name}: HTTP {r.status_code} — неверный или пустой ключ (UNIPULSE_LLM_KEY)")
+                        break
                     r.raise_for_status()
-                    content = r.json().get("message", {}).get("content", "")
+                    content = self._content(b, r.json())
                     rec.update(latency=round(lat, 2), had_think="<think>" in content)
                     try:
                         data = json.loads(_strip_think(content))
@@ -222,8 +251,38 @@ class LLM:
         self.stats["fallback"] += 1
         return LLMResult(None, "fallback", error="; ".join(attempts) or "нет серверов", attempts=attempts)
 
-    def map(self, fn, items, workers: int = 4):
-        """Параллельно (OLLAMA_NUM_PARALLEL=4), порядок результатов сохраняется."""
+    def _post(self, b: Backend, system: str, user: str, schema: dict, options: dict | None):
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        if b.api == "openai":
+            body = {"model": b.model, "stream": False, "messages": messages, "temperature": 0, "seed": 42}
+            if schema:
+                # Грамматика по схеме сама не даёт начать с <think>: первый токен — «{». enable_thinking=false
+                # здесь НЕЛЬЗЯ: шаблон Qwen3 подставляет пустой <think></think> в начало ответа, грамматика его
+                # отвергает → HTTP 400 «empty grammar stack» (llama.cpp b11320, проверено 11.12).
+                body["response_format"] = {"type": "json_schema",
+                                           "json_schema": {"name": "answer", "schema": schema, "strict": True}}
+            else:
+                body["chat_template_kwargs"] = {"enable_thinking": False}
+            o = dict(options or {})
+            if "num_predict" in o:
+                body["max_tokens"] = o.pop("num_predict")
+            body.update(o)
+            headers = {"Authorization": f"Bearer {b.key}"} if b.key else {}
+            return requests.post(f"{b.url}/v1/chat/completions", timeout=self.timeout, json=body, headers=headers)
+        return requests.post(f"{b.url}/api/chat", timeout=self.timeout, json={
+            "model": b.model, "stream": False, "think": False, "format": schema, "messages": messages,
+            "options": {"temperature": 0, "seed": 42, **(options or {})},
+        })
+
+    @staticmethod
+    def _content(b: Backend, js: dict) -> str:
+        if b.api == "openai":
+            return ((js.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        return js.get("message", {}).get("content", "")
+
+    def map(self, fn, items, workers: int | None = None):
+        """Параллельно (Ollama: OLLAMA_NUM_PARALLEL=4; llama-server: 3 слота), порядок результатов сохраняется."""
+        workers = workers or WORKERS
         with ThreadPoolExecutor(max_workers=workers) as ex:
             return list(ex.map(fn, items))
 
@@ -242,7 +301,9 @@ SMOKE_SYSTEM = "Ты разбираешь обращения студентов.
 def _smoke(llm: LLM):
     print("серверы:")
     for s in llm.status():
-        print(f"  {s['backend']:6s} {s['url']:32s} {s['model']:12s} {'доступен' if s['up'] else 'НЕДОСТУПЕН'}")
+        key = (", ключ задан" if s["key"] else ", КЛЮЧА НЕТ (UNIPULSE_LLM_KEY)") if s["api"] == "openai" else ""
+        print(f"  {s['backend']:6s} {s['url']:40s} {s['api']:6s} {s['model']:12s} "
+              f"{'доступен' if s['up'] else 'НЕДОСТУПЕН'}{key}")
     if not llm.backends:
         print("  (нет ни одного: задайте UNIPULSE_LLM_URL или запустите Ollama локально)")
     r = llm.chat_json("smoke", "v1", SMOKE_SYSTEM, "Обращение: «Нет Wi-Fi в ауд. 305, на паре не смогли зайти в UComplex»",
@@ -256,8 +317,8 @@ def _mock_check():
     import tempfile
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-    def make_server(behaviour):
-        calls = {"chat": 0}
+    def make_server(behaviour, api="ollama", key=""):
+        calls = {"chat": 0, "bodies": []}
 
         class H(BaseHTTPRequestHandler):
             def log_message(self, *a):
@@ -272,11 +333,23 @@ def _mock_check():
                 self.wfile.write(body)
 
             def do_GET(self):
+                if api == "openai":
+                    return self._send({"status": "ok"} if self.path == "/health" else {"error": "no"},
+                                      200 if self.path == "/health" else 404)
                 self._send({"models": [{"name": "qwen3:14b"}, {"name": "qwen3:4b"}]})
 
             def do_POST(self):
-                calls["chat"] += 1
                 req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if api == "openai":
+                    if self.path != "/v1/chat/completions":
+                        return self._send({"error": "path"}, 404)
+                    if key and self.headers.get("Authorization") != f"Bearer {key}":
+                        return self._send({"error": "Invalid API Key"}, 401)
+                    calls["chat"] += 1
+                    calls["bodies"].append(req)
+                    return self._send({"choices": [{"message": {"role": "assistant",
+                                                                "content": behaviour(calls["chat"])}}]})
+                calls["chat"] += 1
                 assert req["think"] is False and isinstance(req["format"], dict)
                 self._send({"message": {"content": behaviour(calls["chat"])}})
 
@@ -336,9 +409,44 @@ def _mock_check():
     llm = LLM([Backend("local", u4, "qwen3:4b")], cache_dir=tmp / "c7", log_path=None)
     res = llm.map(lambda i: llm.chat_json("t", "v1", "s", f"u{i}", SMOKE_SCHEMA), range(12))
     case("12 запросов в 4 потока, порядок сохранён", all(x.ok for x in res) and c4["chat"] >= 12)
+    # 7б. кэш 4B не заслоняет живой 14B; без 14B — берётся
+    s6, u6, c6 = make_server(lambda k: good)
+    llm = LLM([Backend("home", u6, "qwen3:14b"), Backend("local", u4, "qwen3:4b")], cache_dir=tmp / "c7",
+              log_path=None)
+    r = llm.chat_json("t", "v1", "s", "u0", SMOKE_SCHEMA)      # u0 уже в кэше c7 от 4B
+    case("кэш 4B не заслоняет живой 14B", r.source == "home" and c6["chat"] == 1)
+    s6.shutdown()
+    r = LLM([dead, Backend("local", u4, "qwen3:4b")], cache_dir=tmp / "c7", log_path=None).chat_json(
+        "t", "v1", "s", "u1", SMOKE_SCHEMA)
+    case("14B недоступна → кэш 4B", r.source == "cache:qwen3:4b")
+    # 8. llama-server (OpenAI-совместимый API с ключом)
+    s5, u5, c5 = make_server(lambda k: "<think></think>" + good, api="openai", key="secret-123")
+    llm = LLM([Backend("home", u5, "qwen3:14b", api="openai", key="secret-123")], cache_dir=tmp / "c8",
+              log_path=tmp / "log.jsonl")
+    r = llm.chat_json("t", "v1", "s", "u", SMOKE_SCHEMA)
+    b0 = c5["bodies"][0] if c5["bodies"] else {}
+    case("llama-server: /v1/chat/completions с ключом, JSON разобран", r.ok and r.source == "home")
+    case("llama-server: схема в response_format, без enable_thinking (иначе HTTP 400 на грамматике)",
+         "chat_template_kwargs" not in b0
+         and b0.get("response_format", {}).get("json_schema", {}).get("schema") == SMOKE_SCHEMA)
+    r = LLM([Backend("home", u5, "qwen3:14b", api="openai")], cache_dir=tmp / "c1", log_path=None,
+            offline=True).chat_json("t", "v1", "s", "u", SMOKE_SCHEMA)
+    case("кэш общий: ответ llama-server и Ollama под одним именем модели", r.ok and r.source == "cache:qwen3:14b")
+    llm = LLM([Backend("home", u5, "qwen3:14b", api="openai", key="wrong-key"), Backend("local", u4, "qwen3:4b")],
+              cache_dir=tmp / "c9", log_path=tmp / "log.jsonl")
+    t0 = time.time()
+    r = llm.chat_json("t", "v1", "s", "u", SMOKE_SCHEMA)
+    r2 = llm.chat_json("t", "v1", "s", "u2", SMOKE_SCHEMA)
+    case(f"неверный ключ → сразу резерв 4B, ПК больше не дёргаем ({time.time() - t0:.1f} с)",
+         r.ok and r.source == "local" and r2.source == "local" and "ключ" in " ".join(r.attempts)
+         and c5["chat"] == 1)
+    log_text = open(tmp / "log.jsonl", encoding="utf-8").read()
+    case("ключ не попадает в лог", "secret-123" not in log_text and "wrong-key" not in log_text
+         and "secret-123" not in repr(llm.backends))
+    s5.shutdown()
     logs = [json.loads(x) for x in open(tmp / "log.jsonl", encoding="utf-8")]
     case(f"лог пишется ({len(logs)} записей, есть задержка и valid_json)",
-         all("latency" in x and "valid_json" in x for x in logs))
+         all("latency" in x and "valid_json" in x for x in logs if "event" not in x))
     for s in (s1, s2, s3, s4):
         s.shutdown()
     print(f"итого {sum(checks)}/{len(checks)}")

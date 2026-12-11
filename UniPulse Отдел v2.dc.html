@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#FFFFFF;color:#141414;font-family:'Golos Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#141414;text-decoration:none}
+a:hover{color:#E0561F}
+*{box-sizing:border-box}
+textarea::placeholder{color:#A3A39C}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column">
+  <header style="display:flex;align-items:center;gap:16px;padding:18px 32px;border-bottom:1px solid #EDEDE8">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="width:30px;height:30px;border-radius:9px;background:#E0561F;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">О</span>
+      <span style="font-size:17px;font-weight:700;letter-spacing:-0.02em">Отдел</span>
+    </div>
+    <span style="width:1px;height:20px;background:#E2E2DD"></span>
+    <span style="font-size:15px;font-weight:500">ИТ-служба</span>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
+      <span style="font-size:14px;color:#55554F">М. Орлова</span>
+      <span style="width:34px;height:34px;border-radius:50%;background:#E6E6E1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">МО</span>
+    </div>
+  </header>
+
+  <div style="flex:1;display:flex;flex-wrap:wrap;gap:16px;padding:16px 24px 24px;align-items:stretch">
+
+    <section style="flex:3 1 240px;height:calc(100vh - 107px);min-height:520px;display:flex;flex-direction:column;gap:14px;padding:8px 4px">
+      <div style="display:flex;gap:2px;background:#F3F3F0;padding:4px;border-radius:999px">
+        <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="2">
+          <button onClick="{{ tb.onClick }}" style="flex:1;border:0;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;background:{{ tb.bg }};color:{{ tb.color }};box-shadow:{{ tb.shadow }}">{{ tb.label }}</button>
+        </sc-for>
+      </div>
+      <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px">
+        <sc-for list="{{ list }}" as="x" hint-placeholder-count="4">
+          <button onClick="{{ x.onClick }}" style="text-align:left;border:0;font:inherit;color:#141414;cursor:pointer;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:18px;background:{{ x.bg }}" style-hover="background:#F5F5F2">
+            <span style="width:8px;height:8px;border-radius:50%;background:{{ x.dot }};margin-top:7px;flex-shrink:0"></span>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+              <span style="font-size:15px;font-weight:500;line-height:1.3;text-wrap:pretty">{{ x.title }}</span>
+              <span style="font-size:13px;color:#7A7A74">{{ x.meta }}</span>
+            </div>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="flex:6 1 400px;height:calc(100vh - 107px);min-height:520px;background:#F5F5F2;border-radius:28px;display:flex;flex-direction:column;min-width:0;overflow:hidden">
+      <div style="padding:24px 28px 16px;display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:22px;font-weight:600;letter-spacing:-0.015em;text-wrap:pretty">{{ t.title }}</span>
+        <span style="font-size:13.5px;color:{{ t.subColor }}">{{ t.sub }}</span>
+      </div>
+
+      <div ref="{{ chatRef }}" style="flex:1;min-height:0;overflow-y:auto;padding:4px 28px 20px;display:flex;flex-direction:column;gap:14px">
+        <div style="background:#FFFFFF;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+          <button onClick="{{ toggleQuotes }}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;background:transparent;padding:0;font:inherit;color:#141414;cursor:pointer;text-align:left">
+            <span style="font-size:14px;font-weight:500">{{ quotesTitle }}</span>
+            <span style="font-size:13px;color:#7A7A74;white-space:nowrap">{{ quotesToggle }}</span>
+          </button>
+          <sc-if value="{{ showQuotes }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #EDEDE8;padding-top:10px">
+              <sc-for list="{{ quotes }}" as="q" hint-placeholder-count="3">
+                <span style="font-size:14px;line-height:1.45;color:#33332F"><sc-for list="{{ q.segs }}" as="s" hint-placeholder-count="1"><sc-if value="{{ s.mask }}" hint-placeholder-val="{{ false }}"><span style="font-family:'JetBrains Mono',monospace;font-size:12px;background:#F3F3F0;border-radius:6px;padding:1px 6px;color:#55554F">{{ s.t }}</span></sc-if><sc-if value="{{ s.plain }}" hint-placeholder-val="{{ true }}"><span>{{ s.t }}</span></sc-if></sc-for></span>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+
+        <sc-for list="{{ msgs }}" as="m" hint-placeholder-count="5">
+          <sc-if value="{{ m.isSys }}" hint-placeholder-val="{{ false }}">
+            <span style="align-self:center;max-width:86%;text-align:center;font-size:13px;line-height:1.45;color:#7A7A74;text-wrap:pretty">{{ m.text }}</span>
+          </sc-if>
+          <sc-if value="{{ m.isOther }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:4px;max-width:78%">
+              <span style="font-size:12.5px;color:#7A7A74">{{ m.name }} · {{ m.time }}</span>
+              <span style="background:#FFFFFF;border-radius:4px 18px 18px 18px;padding:10px 14px;font-size:14.5px;line-height:1.45;text-wrap:pretty">{{ m.text }}</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ m.isMe }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;align-self:flex-end;max-width:78%">
+              <span style="font-size:12.5px;color:#7A7A74">{{ m.time }}</span>
+              <span style="background:#141414;color:#FFFFFF;border-radius:18px 4px 18px 18px;padding:10px 14px;font-size:14.5px;line-height:1.45;text-wrap:pretty">{{ m.text }}</span>
+            </div>
+          </sc-if>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ canWrite }}" hint-placeholder-val="{{ true }}">
+        <div style="padding:0 20px 20px">
+          <div style="display:flex;align-items:flex-end;gap:8px;background:#FFFFFF;border-radius:22px;padding:8px 8px 8px 18px">
+            <textarea value="{{ input }}" onChange="{{ onInput }}" onKeyDown="{{ onKey }}" rows="1" placeholder="Написать коллегам" style="flex:1;min-width:0;border:0;background:transparent;resize:none;font:inherit;font-size:14.5px;line-height:1.45;color:#141414;outline:none;padding:7px 0;max-height:120px"></textarea>
+            <button onClick="{{ send }}" style="width:38px;height:38px;border-radius:50%;border:0;background:{{ sendBg }};color:#FFFFFF;font-size:16px;cursor:pointer;flex-shrink:0">↑</button>
+          </div>
+        </div>
+      </sc-if>
+    </section>
+
+    <section style="flex:4 1 320px;height:calc(100vh - 107px);min-height:520px;border:1px solid #EDEDE8;border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Ответ</span>
+        <span style="display:flex;align-items:center;gap:7px;font-size:13px;color:#55554F;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:{{ pillDot }}"></span>{{ pillLabel }}</span>
+      </div>
+
+      <sc-if value="{{ showTone }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:2px;background:#F3F3F0;padding:4px;border-radius:999px">
+          <sc-for list="{{ tones }}" as="o" hint-placeholder-count="2">
+            <button onClick="{{ o.onClick }}" style="flex:1;border:0;border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer;background:{{ o.bg }};color:{{ o.color }};box-shadow:{{ o.shadow }}">{{ o.label }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
+        <sc-if value="{{ stale }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ regen }}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;background:#FBE6DC;border-radius:14px;padding:10px 14px;font:inherit;font-size:13px;color:#141414;cursor:pointer;text-align:left"><span>В чате новое сообщение</span><span style="font-weight:600;color:#E0561F;white-space:nowrap">Обновить</span></button>
+        </sc-if>
+        <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px">
+            <span style="font-size:16px;line-height:1.4;color:#55554F;text-wrap:pretty">Ответ появится, когда в чате будет решение</span>
+            <button onClick="{{ regen }}" style="border:1px solid #E2E2DD;border-radius:999px;background:#FFFFFF;color:#141414;padding:10px 18px;font:inherit;font-size:14px;cursor:pointer" style-hover="background:#F5F5F2">Написать сейчас</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ generating }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;padding:4px 0">
+            <span style="font-size:13px;color:#7A7A74">Пишу ответ…</span>
+            <div style="height:10px;width:92%;border-radius:5px;background:#F0F0EC"></div>
+            <div style="height:10px;width:78%;border-radius:5px;background:#F0F0EC"></div>
+            <div style="height:10px;width:60%;border-radius:5px;background:#F0F0EC"></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ showText }}" hint-placeholder-val="{{ true }}">
+          <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+            <textarea value="{{ draftText }}" onChange="{{ onEdit }}" style="flex:1;min-height:280px;background:#FFFFFF;border:1px solid #141414;border-radius:16px;padding:14px 16px;font:inherit;font-size:14.5px;line-height:1.6;color:#141414;outline:none;resize:none"></textarea>
+          </sc-if>
+          <sc-if value="{{ reading }}" hint-placeholder-val="{{ true }}">
+            <div style="font-size:14.5px;line-height:1.6;color:#141414;white-space:pre-wrap;text-wrap:pretty">{{ draftText }}</div>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{ hasAfter }}" hint-placeholder-val="{{ false }}">
+          <span style="font-size:13px;line-height:1.45;color:#E0561F">{{ afterNote }}</span>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ canAct }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:8px;align-items:center">
+          <button onClick="{{ regen }}" title="Написать заново" style="width:46px;height:46px;border:1px solid #E2E2DD;border-radius:50%;background:#FFFFFF;font:inherit;font-size:17px;cursor:pointer;flex-shrink:0" style-hover="background:#F5F5F2">↻</button>
+          <button onClick="{{ toggleEdit }}" style="height:46px;padding:0 18px;border:1px solid #E2E2DD;border-radius:999px;background:#FFFFFF;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap" style-hover="background:#F5F5F2">{{ editLabel }}</button>
+          <button onClick="{{ sendDraft }}" style="flex:1;height:46px;border:0;border-radius:999px;background:#141414;color:#FFFFFF;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap" style-hover="background:#2E2E2C">{{ sendLabel }}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isSent }}" hint-placeholder-val="{{ false }}">
+        <span style="font-size:13.5px;color:#3E8E5A;font-weight:500">{{ sentNote }}</span>
+      </sc-if>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;showStudents&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;label&quot;:&quot;Сразу раскрывать сообщения студентов&quot;},&quot;autoRefresh&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;label&quot;:&quot;Обновлять ответ после нового сообщения&quot;}}">
+const PEOPLE = {'АК':'А. Козлов','ИП':'И. Петров'};
+const sign = 'ИТ-служба университета';
+const T = [
+ {id:'UP-2148',title:'Пропала сеть, ничего не грузится',n:6,due:'до 13:00',urgent:true,repeat:true,
+  students:['В общаге опять нет интернета с вечера. [ФИО], комната [комната]','Ничего не грузится, а завтра сдавать лабу','Сеть пропала второй раз за месяц, когда починят нормально?','Не работает ни Wi‑Fi, ни кабель','Пишу с мобильного, в комнате [комната] сети нет','Интернета нет с 18:40, [телефон] — перезвоните'],
+  chat:[['sys','11:20','6 похожих обращений за 16 часов. Такое уже было 10.11.'],['АК','11:34','Опять тот же коммутатор? Смотрю логи.'],['АК','11:41','Да, порт флапает с 18:40. Блок питания живой, умирает сам коммутатор.'],['me','11:45','Замена на складе есть?'],['АК','11:47','Одна есть. Поменяю до 14:00, сеть пропадёт минут на десять.'],['me','11:52','Ок. Пишем студентам срок 14:00 и честно говорим, что это повтор.']],
+  draft:{formal:['Здравствуйте!\n\nСеть в общежитии пропадает из-за неисправного коммутатора. В прошлый раз мы устранили не ту причину — приносим извинения.\n\nСегодня до 14:00 инженер заменит оборудование. Во время замены сети не будет около 10 минут, после этого всё должно работать стабильно.\n\nЕсли после 14:00 проблема останется, ответьте на это письмо — обращение вернётся к нам вне очереди.\n\n'+sign,
+   'Здравствуйте!\n\nМы нашли причину: вышел из строя сетевой коммутатор в общежитии. 10.11 мы заменили только блок питания, и проблема вернулась — извините за это.\n\nНовое оборудование установим сегодня до 14:00. На время замены сеть отключится примерно на 10 минут.\n\nЕсли и после этого интернета не будет, просто ответьте на письмо — мы сразу возьмём его в работу.\n\n'+sign],
+   simple:['Привет!\n\nСломался коммутатор, который раздаёт сеть в общежитии. В прошлый раз мы починили не то — извини.\n\nСегодня до 14:00 поставим новый. Минут на десять сеть пропадёт, потом всё заработает.\n\nЕсли после 14:00 интернета не будет — ответь на это письмо, разберёмся в первую очередь.\n\nИТ-служба']}},
+ {id:'UP-2151',title:'Не войти в UComplex',n:4,due:'до 16:00',
+  students:['Пишет «неверный пароль», хотя пароль точно верный','После смены пароля не пускает в UComplex','Не могу зайти, логин [email]','Вчера сменил пароль, сегодня не входит'],
+  chat:[['sys','09:48','У всех четверых смена пароля за последние два дня.'],['ИП','10:02','Синхронизация с каталогом отстаёт до часа. Могу обновить эти четыре учётки вручную.'],['me','10:15','Обнови. В ответе — подождать 15 минут и войти с новым паролем.']],
+  draft:{formal:['Здравствуйте!\n\nПосле смены пароля новый пароль доходит до UComplex с задержкой. Мы обновили вашу учётную запись вручную.\n\nПопробуйте войти через 15 минут с новым паролем. Если не получится — ответьте на это письмо, и мы поможем.\n\n'+sign],
+   simple:['Привет!\n\nНовый пароль иногда доходит до UComplex не сразу. Мы уже обновили твою учётку вручную.\n\nПодожди 15 минут и попробуй войти с новым паролем. Не выйдет — ответь на это письмо.\n\nИТ-служба']}},
+ {id:'UP-2139',title:'Проектор не видит ноутбук',n:2,due:'до 18:00',
+  students:['Проектор не видит ноутбук через HDMI, пара сорвалась','На лекции не смогли вывести презентацию'],
+  chat:[['me','09:30','Кто сегодня дежурит по аудиторной технике?']],
+  draft:null,
+  fallback:{formal:['Здравствуйте!\n\nСпасибо за сообщение. Мы передали проблему с проектором дежурному инженеру — он проверит подключение сегодня.\n\nКак только оборудование заработает, мы сообщим.\n\n'+sign],
+   simple:['Привет!\n\nСпасибо, что написал. Проблему с проектором передали дежурному инженеру — сегодня он всё проверит.\n\nКак заработает — сообщим.\n\nИТ-служба']}},
+ {id:'UP-2133',title:'Не приходит код подтверждения',n:3,due:'завтра',
+  students:['Код для входа не приходит на почту [email]','Жду код уже полчаса','Письмо с кодом не приходит, в спаме тоже нет'],
+  chat:[['ИП','вчера, 17:30','Внешний почтовый сервис режет наши письма как спам. Написал им, ждём ответа.']],
+  draft:{formal:['Здравствуйте!\n\nПисьма с кодом сейчас задерживает ваш почтовый сервис. Мы уже связались с ним и ждём ответа.\n\nПока можно войти по коду из SMS: на экране входа выберите «Получить код по SMS».\n\n'+sign],
+   simple:['Привет!\n\nПисьма с кодом сейчас тормозит твой почтовый сервис — мы уже с ним разбираемся.\n\nПока войди по SMS: на экране входа нажми «Получить код по SMS».\n\nИТ-служба']}},
+ {id:'UP-2120',title:'Сброс пароля от LMS',n:5,closed:'08.12',sentAt:'08.12 в 15:20',
+  students:['Прошу сбросить пароль от LMS, логин [email]','Забыл пароль от LMS'],
+  chat:[['ИП','08.12, 15:05','Сбросил всем пятерым, ссылки ушли на почту.']],
+  sent:'Здравствуйте!\n\nМы сбросили ваш пароль от LMS. Ссылка для создания нового пароля отправлена на вашу почту и действует 24 часа.\n\n'+sign},
+ {id:'UP-2102',title:'Пропала сеть, ничего не грузится',n:9,closed:'10.11',sentAt:'10.11 в 16:05',
+  students:['В общежитии нет интернета','Сеть пропала у всего этажа, комната [комната]','Не работает ни Wi‑Fi, ни кабель'],
+  chat:[['АК','10.11, 12:10','Сгорел блок питания коммутатора, заменил.'],['me','10.11, 12:20','Отлично, закрываем.']],
+  sent:'Здравствуйте!\n\nСеть в общежитии восстановлена: мы заменили вышедший из строя блок питания.\n\nЕсли проблема повторится, ответьте на это письмо.\n\n'+sign,
+  after:'Через 16 дней проблема вернулась — причина была в самом коммутаторе.'},
+ {id:'UP-2095',title:'Нет доступа к eduroam',n:2,closed:'05.11',sentAt:'05.11 в 11:02',
+  students:['Не могу подключиться к eduroam с телефона','eduroam просит сертификат'],
+  chat:[['ИП','05.11, 10:55','Инструкция по сертификату есть в базе знаний, сошлёмся на неё.']],
+  sent:'Здравствуйте!\n\nДля подключения к eduroam нужно установить сертификат университета. Пошаговая инструкция — в разделе «Сеть» базы знаний.\n\n'+sign}
+];
+const now = () => { const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const segs = s => s.split(/(\[[^\]]+\])/).filter(Boolean).map(p => { const m=/^\[(.+)\]$/.test(p); return {t:m?p.slice(1,-1):p, mask:m, plain:!m}; });
+const dat = n => n+' '+(n%10===1&&n%100!==11?'студенту':'студентам');
+const gen = n => n+' '+(n%10===1&&n%100!==11?'студент':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'студента':'студентов'));
+
+class Component extends DCLogic {
+  state = { tab:'active', sel:'UP-2148', extra:{}, input:'', d:{}, gen:null, editing:null, quotes:null };
+  chatRef = React.createRef();
+  componentDidMount(){ this.scroll(); }
+  componentDidUpdate(_, ps){ if (ps.sel!==this.state.sel || ps.extra!==this.state.extra) this.scroll(); }
+  scroll(){ const el=this.chatRef.current; if (el) el.scrollTop = el.scrollHeight; }
+  cur(s, t){ return s.d[t.id] || {tone:'formal', idx:0, edited:null, sent:false, made:!!t.draft, seen:0}; }
+  setD(t, patch){ this.setState(s => ({ d:{...s.d, [t.id]:{...this.cur(s,t), ...patch}} })); }
+  regen(t){
+    if (this.state.gen) return;
+    this.setState({gen:t.id, editing:null});
+    setTimeout(() => {
+      const c=this.cur(this.state,t);
+      this.setD(t, {idx:c.made?c.idx+1:0, edited:null, made:true, seen:(this.state.extra[t.id]||[]).length});
+      this.setState({gen:null});
+    }, 1200);
+  }
+  send(t){
+    const text=this.state.input.trim(); if (!text) return;
+    this.setState(s => ({input:'', extra:{...s.extra, [t.id]:[...(s.extra[t.id]||[]), ['me', now(), text]]}}));
+    if (this.props.autoRefresh) setTimeout(() => this.regen(t), 400);
+  }
+  renderVals(){
+    const st=this.state, t=T.find(x=>x.id===st.sel);
+    const closed=!!t.closed, d=this.cur(st,t), extra=st.extra[t.id]||[];
+    const active=T.filter(x=>!x.closed), done=T.filter(x=>x.closed);
+    const list=(st.tab==='active'?active:done).map(x => { const on=x.id===st.sel, c=this.cur(st,x);
+      const dot=x.closed?'#C9C9C2':c.sent?'#3E8E5A':x.urgent?'#E0561F':'#141414';
+      const meta=x.closed?'закрыто '+x.closed+' · '+gen(x.n):c.sent?'ответ отправлен':gen(x.n)+' · '+x.due;
+      return {title:x.title, meta, dot, bg:on?'#F5F5F2':'transparent',
+        onClick:()=>this.setState({sel:x.id, editing:null, quotes:null})}; });
+    const tabs=[['active','В работе'],['closed','История']].map(([k,l])=>({label:l,bg:st.tab===k?'#FFFFFF':'transparent',color:st.tab===k?'#141414':'#7A7A74',shadow:st.tab===k?'0 1px 3px rgba(20,20,20,.08)':'none',
+      onClick:()=>{ const first=(k==='active'?active:done)[0]; this.setState({tab:k, sel:first.id, editing:null, quotes:null}); }}));
+    const msgs=[...t.chat, ...extra].map(([who,time,text]) => ({time,text,isSys:who==='sys',isMe:who==='me',isOther:who!=='sys'&&who!=='me',name:PEOPLE[who]||''}));
+    const showQuotes=st.quotes ?? (this.props.showStudents ?? false);
+    const src=t.draft||t.fallback, variants=src?src[d.tone]:[];
+    const generating=st.gen===t.id;
+    const draftText=closed?t.sent:(d.edited ?? (variants[d.idx%variants.length]||''));
+    const hasText=closed||d.made, sent=!closed&&d.sent;
+    const editing=st.editing===t.id&&!sent;
+    return {
+      tabs, list,
+      t:{title:t.title, sub:closed?'Закрыто '+t.closed:(t.repeat?'Повтор · ':'')+'ответить '+t.due, subColor:t.urgent&&!sent?'#E0561F':'#7A7A74'},
+      quotesTitle:gen(t.n)+' написали об этом', quotesToggle:showQuotes?'Скрыть':'Показать',
+      toggleQuotes:()=>this.setState({quotes:!showQuotes}), showQuotes,
+      quotes:t.students.map(q=>({segs:segs(q)})),
+      msgs, chatRef:this.chatRef, canWrite:!closed,
+      input:st.input, onInput:e=>this.setState({input:e.target.value}),
+      onKey:e=>{ if (e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); this.send(t); } },
+      send:()=>this.send(t), sendBg:st.input.trim()?'#141414':'#C9C9C2',
+      pillLabel: closed||sent?'отправлен':generating?'пишется':d.made?'черновик':'нет решения',
+      pillDot: closed||sent?'#3E8E5A':d.made||generating?'#E0561F':'#C9C9C2',
+      showTone:!closed&&!sent&&d.made&&!generating,
+      tones:[['formal','Официально'],['simple','Проще']].map(([k,l])=>({label:l,bg:d.tone===k?'#FFFFFF':'transparent',color:d.tone===k?'#141414':'#7A7A74',shadow:d.tone===k?'0 1px 3px rgba(20,20,20,.08)':'none',onClick:()=>this.setD(t,{tone:k,edited:null})})),
+      stale:!closed&&!sent&&d.made&&!generating&&extra.length>(d.seen||0),
+      isEmpty:!closed&&!d.made&&!generating, generating,
+      showText:hasText&&!generating, editing, reading:!editing, draftText,
+      onEdit:e=>this.setD(t,{edited:e.target.value}),
+      hasAfter:!!t.after, afterNote:t.after||'',
+      canAct:!closed&&!sent&&d.made&&!generating,
+      regen:()=>this.regen(t),
+      toggleEdit:()=>this.setState(s=>({editing:s.editing===t.id?null:t.id})), editLabel:editing?'Готово':'Изменить',
+      sendDraft:()=>{ this.setD(t,{sent:true,sentAt:'сегодня в '+now()}); this.setState({editing:null}); },
+      sendLabel:'Отправить '+dat(t.n),
+      isSent:closed||sent, sentNote:'✓ Отправлено '+(closed?t.sentAt:d.sentAt||'')+' · '+dat(t.n)
+    };
+  }
+}
+</script>
+</body>
+</html>

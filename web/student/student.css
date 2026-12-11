@@ -1,0 +1,79 @@
+/* Новое обращение (демо T17): слева форма студента, справа — как система обработала обращение.
+   Общее (шрифты, цвета, меню, плашки) — ../shared/ui.css */
+.st-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+
+/* ── форма ── */
+.form-card { gap: 22px; }
+.form-card h2 { font-size: 34px; line-height: 1.1; letter-spacing: -0.03em; }
+.form-card .intro { margin: -10px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); max-width: 44ch; }
+form { display: flex; flex-direction: column; gap: 16px; }
+.fld { display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.fld .opt { font-weight: 400; color: var(--ink-4); }
+textarea, input[type=text] { font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 1.5px solid transparent; width: 100%; transition: border-color .15s; }
+textarea { min-height: 168px; resize: vertical; line-height: 1.5; border-radius: 20px; padding: 16px 18px; }
+input[type=text] { height: 48px; border-radius: 999px; padding: 0 18px; }
+textarea:focus, input[type=text]:focus { outline: none; border-color: var(--ink); }
+textarea::placeholder, input::placeholder { color: var(--ink-4); }
+.count { align-self: flex-end; font-size: 12px; font-weight: 400; color: var(--ink-4); margin-top: -2px; }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.examples button { font-size: 13px; color: var(--ink); background: #fff; border: 0; border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.examples button:hover { background: #ECECE8; }
+.place { display: grid; grid-template-columns: 1fr 130px; gap: 10px; }
+.actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+.primary { font-size: 15px; font-weight: 600; color: #fff; background: var(--ink); border: 0; border-radius: 999px; height: 52px; padding: 0 28px; cursor: pointer; display: inline-flex; gap: 10px; align-items: center; }
+.primary:hover { background: #2E2E2C; }
+.primary:disabled { background: var(--ink-3); cursor: progress; }
+.kbd-hint { font-size: 13px; color: var(--ink-4); }
+.err { color: var(--hot); font-size: 14px; }
+.privacy { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--ink-3); line-height: 1.5; background: #fff; border-radius: 16px; padding: 12px 14px; }
+.privacy b { color: var(--ink); font-weight: 500; }
+.spin { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: sp .7s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* ── результат ── */
+.result { min-height: 560px; }
+.result.empty { justify-content: center; align-items: flex-start; background: #fff; border: 2px dashed var(--line-2); }
+.result.empty .big-q { font-size: 56px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; color: var(--line-3); }
+.result.empty h2 { font-size: 22px; }
+.result.empty p { margin: 0; max-width: 50ch; font-size: 15px; line-height: 1.5; color: var(--ink-3); }
+.ok { display: flex; gap: 14px; align-items: flex-start; }
+.ok .tick { width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: none; }
+.ok h2 { font-size: 24px; letter-spacing: -0.02em; }
+.ok p { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.steps-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.steps-h h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.steps-h .t { font-size: 13px; color: var(--ink-3); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 28px 150px minmax(0, 1fr); gap: 4px 12px; padding: 14px 16px; background: #fff; border-radius: 16px; }
+.steps li::before { content: counter(s, decimal-leading-zero); font-family: var(--mono); font-size: 12px; color: var(--ink-4); padding-top: 2px; }
+.steps .k { font-size: 13px; font-weight: 600; color: var(--ink-2); padding-top: 1px; }
+.steps .v { font-size: 15px; line-height: 1.45; }
+.steps .d { grid-column: 3; font-size: 13px; color: var(--ink-3); line-height: 1.45; }
+.steps .d.masked { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); background: var(--panel); border-radius: 10px; padding: 8px 10px; }
+.steps li.link .v { font-weight: 500; }
+.steps li.repeat { background: var(--hot-soft); }
+.steps li.repeat .k, .steps li.repeat .v, .steps li.repeat::before { color: var(--hot); }
+.steps li.repeat .v { color: #9A3A12; }
+.steps li.not { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.steps li.draft { background: var(--ink); color: #fff; }
+.steps li.draft .k, .steps li.draft::before { color: var(--dark-ink-3); }
+.steps li.draft .v { white-space: pre-wrap; }
+.steps li.draft .d { color: var(--dark-ink-2); }
+.follow { display: flex; gap: 8px; flex-wrap: wrap; }
+.follow a { padding: 12px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; }
+.follow a:hover { background: #2E2E2C; }
+.follow a.line { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }
+.follow a.line:hover { background: #ECECE8; }
+
+.foot { display: flex; gap: 16px; justify-content: space-between; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); padding: 4px 8px; }
+.foot code { font-family: var(--mono); font-size: 12.5px; background: var(--panel); padding: 1px 6px; border-radius: 6px; }
+.foot button { color: var(--ink-3); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-3); }
+.foot button:hover { color: var(--ink); }
+
+@media (max-width: 1100px) { .st-grid { grid-template-columns: minmax(0, 1fr); } .result { min-height: 0; } }
+@media (max-width: 720px) {
+  .steps li { grid-template-columns: 24px minmax(0, 1fr); }
+  .steps .k { grid-column: 2; }
+  .steps .v, .steps .d { grid-column: 2; }
+  .place { grid-template-columns: 1fr; }
+}

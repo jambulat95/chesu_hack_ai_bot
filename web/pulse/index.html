@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обзор — UniPulse</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<link rel="stylesheet" href="overview.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%23141414%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EU%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="mark">U</span><b>UniPulse</b></div>
+    <nav class="nav" aria-label="Разделы">
+      <span class="cap">Работа</span>
+      <a href="./" aria-current="page"><span class="ic">◫</span><span class="lbl">Обзор</span></a>
+      <a href="../operator/"><span class="ic">☰</span><span class="lbl">Очередь операторов</span><span class="badge hot" id="nav-queue" hidden></span></a>
+      <a href="../student/"><span class="ic">✉</span><span class="lbl">Новое обращение</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="status" id="status"><div class="h"><span class="dot"></span><span>Загрузка…</span></div></div>
+      <div class="who"><span class="av">Р</span><div><span class="n">Руководство</span><span class="r">только просмотр</span></div></div>
+    </div>
+  </aside>
+  <main class="main" id="app">
+    <div class="state"><h2>Загрузка…</h2></div>
+  </main>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Карточка проблемы" hidden></aside>
+<script src="overview.js"></script>
+</body>
+</html>

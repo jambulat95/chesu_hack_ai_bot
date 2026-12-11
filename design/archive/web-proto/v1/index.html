@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульс · сводка — UniPulse</title>
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  /* v1 «Сводка»: выводы текстом ведут, цифры — на полях справа */
+  .page { max-width: 1320px; margin: 0 auto; padding: 28px 32px 64px; }
+  .spread { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 56px; align-items: start; }
+  .text { max-width: 780px; }
+
+  .lead { font-size: 34px; line-height: 1.16; letter-spacing: -0.022em; font-weight: 560; color: var(--text); }
+  .lead .what { color: var(--accent-strong); }
+  .lead .n { white-space: nowrap; border-bottom: 2px dotted var(--accent-line); cursor: default; }
+  .lead .rep { color: var(--warn); }
+  .lede { margin-top: 12px; font-size: 17px; line-height: 1.5; color: var(--text-2); max-width: 70ch; }
+  .lede .id { color: var(--text); }
+
+  .scale { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.55; color: var(--text-2); max-width: 70ch; }
+  .scale b { color: var(--text); font-weight: 620; }
+  .scale .up { color: var(--danger); font-weight: 600; }
+  .scale .down { color: var(--ok); font-weight: 600; }
+
+  .first { margin-top: 22px; }
+  .first-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--n-900); padding-bottom: 8px; }
+  .first-h h2 { font-size: 20px; letter-spacing: -0.01em; }
+  .first-h .muted { font-size: 13px; }
+  .first ol { list-style: none; margin: 0; padding: 0; counter-reset: q; }
+  .first li { counter-increment: q; display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); align-items: center; }
+  .first li::before { content: counter(q); font-size: 20px; font-weight: 600; color: var(--text-3); line-height: 1; align-self: start; padding-top: 2px; }
+  .first li:first-child::before { color: var(--accent); }
+  .first .t { font-size: 16px; font-weight: 560; line-height: 1.35; }
+  .first .t .where { font-weight: 400; color: var(--text-2); }
+  .first .m { grid-column: 2; font-size: 14px; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .first .m b { color: var(--text-2); font-weight: 560; }
+  .first .mini { grid-column: 3; grid-row: 1 / span 2; justify-self: end; }
+
+  /* поля */
+  .margin { position: sticky; top: 20px; display: grid; gap: 28px; }
+  .figs { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--n-900); }
+  .fig { padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+  .fig:nth-child(odd) { padding-right: 16px; border-right: 1px solid var(--line); }
+  .fig:nth-child(even) { padding-left: 16px; }
+  .fig .v { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+  .fig .l { font-size: 13px; color: var(--text-3); margin-top: 3px; line-height: 1.35; }
+  .fig .d { font-size: 13px; font-weight: 600; }
+  .fig .d.up { color: var(--danger); } .fig .d.down { color: var(--ok); }
+  .fig.warn .v { color: var(--warn); }
+  .mh { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  .mh .muted { font-weight: 400; }
+  .legend { font-size: 12.5px; color: var(--text-3); margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  .depts { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+  .depts li { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 4px 8px; position: relative; isolation: isolate; }
+  .depts li::before { content: ""; position: absolute; inset: 2px auto 2px 0; width: var(--w); background: var(--n-100); border-radius: 3px; z-index: -1; }
+  .depts li.unk { color: var(--danger); font-weight: 560; }
+  .depts li.unk::before { background: oklch(0.96 0.02 27); }
+
+  /* ниже первого экрана */
+  .below { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  .below h2, .reg-h { font-size: 20px; letter-spacing: -0.01em; border-bottom: 1px solid var(--n-900); padding-bottom: 8px; margin-bottom: 14px; }
+  .prose { font-size: 16px; color: var(--text-2); line-height: 1.55; }
+  .prose b { color: var(--text); font-weight: 600; }
+  .trust { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
+  .trust li { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); font-size: 14.5px; }
+  .trust q { display: block; color: var(--text); font-weight: 520; margin-bottom: 4px; quotes: "«" "»"; }
+  .trust .why { color: var(--text-2); }
+  .trust .k { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+  .reg-h { margin-top: 56px; display: flex; justify-content: space-between; align-items: baseline; }
+  .reg-h .muted { font-size: 13px; font-weight: 400; }
+
+  @media (max-width: 1100px) {
+    .spread { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .margin { position: static; }
+    .below { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 720px) {
+    .page { padding: 20px 16px 48px; }
+    .lead { font-size: 26px; }
+    .lede, .scale { font-size: 16px; }
+    .first li { grid-template-columns: 22px minmax(0, 1fr); }
+    .first .mini { display: none; }
+    .fig .v { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><b>UniPulse</b><span>Пульс университета · сводка для руководства</span></div>
+  <div class="period" role="group" aria-label="Период"><button data-p="7">7 дней</button><button data-p="30">30 дней</button><button data-p="sem">Семестр</button></div>
+  <span class="range" data-range></span>
+  <button class="btn" id="export" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Экспорт CSV</button>
+</header>
+<main id="app" class="page">
+  <div class="skel" style="height:44px;width:70%"></div>
+  <div class="skel" style="height:44px;width:55%;margin-top:10px"></div>
+  <div class="skel" style="height:220px;margin-top:32px"></div>
+</main>
+<script src="../../data/demo.js"></script>
+<script src="../shared/pulse.js"></script>
+<script>
+(function () {
+  const P = Pulse, esc = P.esc;
+
+  function render(root, S) {
+    const h = P.headline(S);
+    if (!h) {
+      root.innerHTML = `<div class="state"><h2>За ${S.label} системных проблем нет</h2><p>Пришло ${P.appealsW(S.n)}, ни одно не сложилось в повторяющуюся проблему. Выберите период длиннее.</p></div>`;
+      return;
+    }
+    const p = h.p;
+    const reg = p.regulation, pr = p.precedent;
+    const deltaTxt = S.delta == null ? "" : S.delta === 0 ? ", столько же, сколько за предыдущие " + S.label
+      : `, <span class="${S.delta > 0 ? "up" : "down"}">на ${Math.abs(S.delta)}% ${S.delta > 0 ? "больше" : "меньше"}</span>, чем за предыдущие ${S.label}`;
+    const lastWeek = S.weeks[S.weeks.length - 1];
+
+    const top = S.problems.slice(0, 5).map((q) => `
+      <li data-tip-title="${esc(q.problem_id)} · исходные обращения" data-tip-ids="${esc(P.idsTip(q.ids))}">
+        <div class="t">${esc(q.lbl.what)}${q.lbl.where ? `<span class="where"> — ${esc(q.lbl.where)}</span>` : `<span class="where"> — место не указано</span>`}</div>
+        <div class="m"><span><b>${P.appealsW(q.n)}</b>${q.nInc ? ` · ${q.nInc} ${P.plural(q.nInc, "инцидент", "инцидента", "инцидентов")}` : ""}</span><span>${P.dateRange(q.first, q.last)}</span><span>${esc(q.dept)}</span>${q.repeatIn ? `<span class="tag tag-repeat">${P.ICONS.repeat}повтор после починки</span>` : ""}</div>
+        ${P.miniBars(q.weekly, { w: 92, h: 22 })}
+      </li>`).join("");
+
+    const maxD = Math.max(...S.depts.map((d) => d.n));
+    const depts = S.depts.map((d) => `<li class="${d.id === "UNKNOWN" ? "unk" : ""}" style="--w:${(d.n / maxD) * 100}%" data-tip-title="${esc(d.name)}: ${P.appealsW(d.n)}" data-tip-ids="${esc(P.idsTip(d.ids))}"><span>${esc(d.name)}</span><span class="num">${d.n}</span></li>`).join("");
+
+    const rep = S.repeats[0];
+    const trust = S.trust.map((t) => `<li>
+      <div class="k">${P.ICONS.split}${t.kind === "другое здание" ? "Похоже, но другое здание" : "То же место, другая суть"}</div>
+      <q>${esc(t.text)}</q>
+      <div class="why">${esc(t.place)} — не добавлено в <span class="id">${esc(t.owner)}</span>: ${esc(t.reason)}.</div></li>`).join("");
+
+    root.innerHTML = `
+    <div class="spread">
+      <article class="text">
+        <h1 class="lead">${h.quiet ? `Спокойно: за ${S.label} крупных проблем нет, в самой большой — ${P.appealsW(h.n)}: <span class="what">${esc(h.what)}</span>, ${esc(h.place)}.` : `Главное сейчас: <span class="what">${esc(h.what.toLowerCase().replace(/^./, (c) => c.toUpperCase()))}</span>, ${esc(h.place)}.
+          <span class="n" data-tip-title="Исходные обращения ${esc(p.problem_id)}" data-tip-ids="${esc(P.idsTip(p.ids))}">${P.appealsW(h.n)}</span> за ${h.span} ${P.plural(h.span, "день", "дня", "дней")}${esc(h.inc)}.
+          ${h.rep.yes ? `<span class="rep">Это повтор после починки</span>: ${esc(p.repeat_after_fix.places.join(", ").replace(/^Корпус \d+, /, ""))} — снова через ${p.repeat_after_fix.gap_days} дн.` : "Не повтор."}`}</h1>
+        <p class="lede">Отвечает ${esc(p.department_name)}.${reg ? ` Срок по регламенту <span class="id">${esc(reg.id)}</span>: ${esc(reg.sla.toLowerCase())}.` : " Регламент не найден."}${pr ? ` Похожий случай <span class="id">${esc(pr.id)}</span> закрыт за ${pr.days} дн.: ${esc(pr.resolution.toLowerCase())}.` : ""}</p>
+
+        <p class="scale">За ${S.key === "sem" ? "семестр" : S.label} — <b>${P.appealsW(S.n)}</b>${deltaTxt}.
+          <b>${S.share}%</b> из них система связала в <b>${S.problems.length} ${P.plural(S.problems.length, "проблему", "проблемы", "проблем")}</b>, остальные — разовые.
+          Повторов после починки: <b>${S.repeats.length}</b>.${S.unknown ? ` Не смогла направить в отдел: <b>${S.unknown}</b>.` : ""}${lastWeek.partial && S.key !== "sem" ? ` Неделя с ${P.dm(lastWeek.start)} ещё идёт.` : ""}</p>
+
+        <section class="first" aria-labelledby="first-h">
+          <div class="first-h"><h2 id="first-h">Что решать первым</h2><span class="muted">порядок: обращений × свежесть × охват × повтор</span></div>
+          <ol>${top}</ol>
+        </section>
+      </article>
+
+      <aside class="margin" aria-label="Цифры периода">
+        <div class="figs">
+          <div class="fig"><div class="v num">${S.n}</div><div class="l">обращений ${S.delta == null ? "с 01.09" : `<span class="d ${S.delta > 0 ? "up" : "down"}">${S.delta > 0 ? "+" : ""}${S.delta}%</span> к предыдущим ${S.key === "7" ? "7 дням" : "30 дням"}`}</div></div>
+          <div class="fig"><div class="v num">${S.problems.length}</div><div class="l">системных проблем</div></div>
+          <div class="fig"><div class="v num">${S.share}%</div><div class="l">обращений попали в проблемы</div></div>
+          <div class="fig ${S.repeats.length ? "warn" : ""}"><div class="v num">${S.repeats.length}</div><div class="l">${P.plural(S.repeats.length, "повтор", "повтора", "повторов")} после починки</div></div>
+        </div>
+        <div>
+          <div class="mh">Обращения по неделям <span class="muted">семестр</span></div>
+          ${P.weekChart(S, { w: 380, h: 170, gap: 3, highlight: p.problem_id, spikeChars: 18, labelEvery: 3 })}
+          <div class="legend"><span><i style="background:var(--accent)"></i>${esc(p.problem_id)}, главная</span><span><i style="background:var(--n-300)"></i>в периоде</span><span><i style="background:var(--n-200)"></i>до периода</span></div>
+        </div>
+        <div>
+          <div class="mh">Нагрузка отделов <span class="muted">${S.label}</span></div>
+          <ul class="depts">${depts}</ul>
+        </div>
+      </aside>
+    </div>
+
+    <div class="below">
+      <section>
+        <h2>Повторы после починки</h2>
+        ${rep ? `<p class="prose"><b>${esc(rep.lbl.what)}</b>, ${esc(rep.lbl.where)}: ${esc(P.repeatText(rep))}.</p>${P.repeatStrip(rep, { w: 600 })}`
+              : `<p class="prose">За ${S.label} повторов после починки нет: ни в одном месте жалобы не вернулись после прежнего инцидента там же.</p>`}
+      </section>
+      <section>
+        <h2>Можно ли верить связям</h2>
+        <p class="prose">Система объединяет обращения, только если совпадает суть <b>и</b> не нарушен запрет по месту. Вот что она сознательно <b>не</b> склеила с главной проблемой:</p>
+        <ul class="trust">${trust}</ul>
+      </section>
+    </div>
+
+    <h2 class="reg-h">Все проблемы за период <span class="muted">наведите на строку — исходные ID</span></h2>
+    <div id="reg"></div>`;
+    P.bindRegistry(root.querySelector("#reg"), S);
+  }
+
+  P.boot(render);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+/* UniPulse · Пульс — общая дизайн-система (Пульс, оператор, форма студента). */
+
+@font-face { font-family: "Golos Text"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("../fonts/golos-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Golos Text"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("../fonts/golos-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url("../fonts/jbmono-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url("../fonts/jbmono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  /* нейтраль: чуть холодная, тон 250 */
+  --n-0: oklch(1 0 0);
+  --n-25: oklch(0.989 0.002 250);
+  --n-50: oklch(0.975 0.003 250);
+  --n-100: oklch(0.948 0.005 250);
+  --n-200: oklch(0.905 0.007 250);
+  --n-300: oklch(0.84 0.009 250);
+  --n-400: oklch(0.70 0.012 250);
+  --n-500: oklch(0.54 0.013 250);
+  --n-600: oklch(0.48 0.013 250);
+  --n-700: oklch(0.39 0.012 250);
+  --n-800: oklch(0.30 0.010 250);
+  --n-900: oklch(0.22 0.008 250);
+  --n-950: oklch(0.16 0.006 250);
+
+  /* один акцент: глубокий морской (данные, выбранное, ссылки) */
+  --accent: oklch(0.47 0.10 205);
+  --accent-strong: oklch(0.38 0.085 205);
+  --accent-soft: oklch(0.95 0.025 205);
+  --accent-line: oklch(0.80 0.06 205);
+
+  /* семантика */
+  --warn: oklch(0.52 0.13 60);          /* текст «повтор» */
+  --warn-soft: oklch(0.955 0.045 80);
+  --warn-line: oklch(0.84 0.10 75);
+  --ok: oklch(0.50 0.11 155);
+  --danger: oklch(0.53 0.18 27);
+
+  --bg: var(--n-25);
+  --surface: var(--n-0);
+  --line: var(--n-200);
+  --line-soft: var(--n-100);
+  --text: var(--n-950);
+  --text-2: var(--n-700);
+  --text-3: var(--n-500);
+
+  --font: "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", monospace;
+
+  --r-1: 4px;
+  --r-2: 8px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: 15px; line-height: 1.5;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent-soft); color: var(--accent-strong); }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+.id, code { font-family: var(--mono); font-size: 0.86em; letter-spacing: -0.01em; }
+.muted { color: var(--text-3); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* шапка — общая для трёх вариантов */
+.topbar {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 32px; border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand b { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+.brand span { color: var(--text-3); font-size: 14px; }
+.period { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-2); padding: 2px; background: var(--n-50); }
+.period button {
+  font: inherit; font-size: 13.5px; border: 0; background: none; color: var(--text-2);
+  padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: background .15s var(--ease), color .15s;
+}
+.period button:hover { color: var(--text); }
+.period button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px oklch(0.2 0.01 250 / 0.12); font-weight: 550; }
+.range { color: var(--text-3); font-size: 13.5px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13.5px; font-weight: 550;
+  padding: 7px 12px; border-radius: var(--r-2); border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  cursor: pointer; transition: border-color .15s, background .15s;
+}
+.btn:hover { border-color: var(--n-400); background: var(--n-50); }
+.btn svg { width: 16px; height: 16px; }
+.icon { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* метки */
+.tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 550; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); white-space: nowrap; }
+.tag-repeat { color: var(--warn); background: var(--warn-soft); border-color: var(--warn-line); }
+.tag-repeat .icon { width: 13px; height: 13px; }
+.tag-unknown { color: var(--danger); border-color: oklch(0.85 0.06 27); background: oklch(0.97 0.015 27); }
+
+/* тултип с исходными ID */
+.tip {
+  position: fixed; z-index: 50; pointer-events: none; max-width: 340px;
+  background: var(--n-950); color: var(--n-50); font-size: 12.5px; line-height: 1.45;
+  padding: 8px 10px; border-radius: 6px; opacity: 0; transform: translateY(4px);
+  transition: opacity .12s, transform .12s var(--ease);
+}
+.tip.on { opacity: 1; transform: none; }
+.tip b { font-weight: 600; display: block; margin-bottom: 2px; }
+.tip .id { color: var(--n-300); }
+
+/* состояния */
+.skel { background: linear-gradient(90deg, var(--n-100), var(--n-50), var(--n-100)); background-size: 200% 100%; animation: sk 1.2s linear infinite; border-radius: var(--r-1); }
+@keyframes sk { to { background-position: -200% 0; } }
+.state { padding: 48px 32px; max-width: 560px; }
+.state h2 { font-size: 20px; margin-bottom: 8px; }
+.state p { color: var(--text-2); }
+.empty-note { color: var(--text-3); font-size: 14px; padding: 12px 0; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+@media (max-width: 720px) { .topbar { padding: 12px 16px; } .range { width: 100%; order: 5; } }
+
+/* реестр — общий */
+.reg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); }
+.reg { width: 100%; border-collapse: collapse; font-size: 14px; }
+.reg th { text-align: left; font-weight: 550; font-size: 12.5px; color: var(--text-3); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--n-50); position: sticky; top: 0; }
+.reg th button, .reg-more button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.reg th button[aria-pressed="true"] { color: var(--text); }
+.reg td { padding: 9px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.reg tbody tr:hover td { background: var(--n-50); }
+.reg .w { font-weight: 520; }
+.reg .c-n, .reg .c-inc { text-align: right; width: 1%; }
+.reg th.c-n, .reg th.c-inc { text-align: right; }
+.reg .c-dept { white-space: nowrap; color: var(--text-2); }
+.reg .c-dates { white-space: nowrap; color: var(--text-2); }
+.reg .c-id { width: 1%; color: var(--text-3); }
+.reg tfoot td { color: var(--text-3); font-size: 13px; border-bottom: 0; }
+.reg-more { text-align: right; }
+.reg-more button { color: var(--accent); font-weight: 550; margin-left: 14px; }
+.reg-more button[aria-pressed="true"] { display: none; }
+.mini { display: block; }
+@media (max-width: 720px) { .reg .c-mini, .reg .c-id, .reg .c-inc, .reg .c-dept { display: none; } .reg td, .reg th { padding: 8px; } .reg-more button { margin-left: 8px; } .reg tfoot tr { display: flex; flex-direction: column; } .reg tfoot td { display: block; text-align: left; } .reg-more button { margin: 4px 12px 0 0; } }
+.rstrip-wrap { overflow-x: auto; }
+.grid > *, .lower > *, .below > *, .spread > *, .row > *, .cols > * { min-width: 0; }
+@media (max-width: 720px) { .rstrip { min-width: 520px; } }
+
+/* графики */
+.wchart .ax { font-size: 11px; fill: var(--text-3); }
+.wchart .spk { font-size: 12px; fill: var(--text-2); }
+.wchart .spk-n { font-weight: 650; fill: var(--text); }
+.wchart .wk:hover rect:nth-child(2) { fill: var(--n-400); }
+.rstrip .rep-lbl { font-size: 12.5px; fill: var(--warn); font-weight: 600; }
+.rstrip .inc-n { font-size: 11px; font-weight: 650; fill: var(--text); }
+.rstrip .inc-d { font-size: 11.5px; fill: var(--text-2); }
+.rstrip .inc-p { font-size: 11.5px; fill: var(--text-3); }
+
+/* раскрытие проблемы на месте */
+[data-open] { cursor: pointer; }
+.reg tr.is-open td { background: var(--accent-soft); }
+.reg tr.det td { background: var(--n-25); padding: 0; }
+.pd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 28px; padding: 16px 18px 18px; cursor: auto; font-size: 14px; color: var(--text-2); line-height: 1.5; }
+.pd h4 { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-3); }
+.pd ul, .pd ol { margin: 0; padding: 0; }
+.pd-q { list-style: none; display: grid; gap: 8px; }
+.pd-q q { display: block; color: var(--text); quotes: "«" "»"; }
+.pd-q .src { font-size: 12.5px; color: var(--text-3); }
+.pd-r { padding-left: 18px !important; display: grid; gap: 4px; }
+.pd-w { list-style: none; display: grid; gap: 4px; }
+.pd-w li::before { content: "·"; margin-right: 6px; color: var(--text-3); }
+.pd-ids { grid-column: 1 / -1; }
+.pd-ids p { color: var(--text-2); line-height: 1.7; }
+@media (max-width: 720px) { .pd { grid-template-columns: minmax(0, 1fr); padding: 14px 12px; } .reg tr.det td { display: table-cell; } }

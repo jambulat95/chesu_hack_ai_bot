@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульс · хронология — UniPulse</title>
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  /* v2 «Хронология»: всё на одной оси времени — график недель и дорожки топ-5 под ним */
+  .page { padding: 22px 32px 64px; max-width: 1480px; margin: 0 auto; }
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .lead { font-size: 26px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 560; max-width: 62ch; }
+  .lead .what { color: var(--accent-strong); }
+  .lead .rep { color: var(--warn); }
+  .lead .n { border-bottom: 2px dotted var(--accent-line); white-space: nowrap; }
+  .sub { margin-top: 6px; color: var(--text-2); font-size: 15px; }
+  .sub .id { color: var(--text); }
+
+  .board { --rail: 380px; margin-top: 18px; }
+  .row { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); gap: 0 28px; }
+  .chart-row { align-items: end; }
+  .ticker { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--n-900); align-self: stretch; align-content: start; }
+  .tk { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+  .tk:nth-child(odd) { border-right: 1px solid var(--line); padding-right: 14px; }
+  .tk:nth-child(even) { padding-left: 14px; }
+  .tk .v { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+  .tk .l { font-size: 13px; color: var(--text-3); line-height: 1.35; margin-top: 2px; }
+  .tk .d { font-weight: 600; } .tk .d.up { color: var(--danger); } .tk .d.down { color: var(--ok); }
+  .tk.warn .v { color: var(--warn); }
+  .chart-cap { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-3); margin-bottom: 2px; }
+  .chart-cap b { color: var(--text-2); font-weight: 600; }
+
+  .lanes-h { margin-top: 18px; padding: 8px 0; border-bottom: 1px solid var(--n-900); align-items: baseline; }
+  .lanes-h h2 { font-size: 18px; letter-spacing: -0.01em; }
+  .lanes-h .muted { font-size: 13px; }
+  .lane { border-bottom: 1px solid var(--line-soft); padding: 8px 0; align-items: center; }
+  .lane:hover { background: var(--n-50); }
+  .who { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0 8px; align-items: baseline; }
+  .who .r { font-weight: 650; color: var(--text-3); }
+  .lane:first-of-type .who .r { color: var(--accent); }
+  .who .t { font-weight: 560; font-size: 14.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+  .who .n { font-weight: 650; font-size: 15px; }
+  .who .m { grid-column: 2 / span 2; font-size: 12.5px; color: var(--text-3); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .who .m .tag { font-size: 11.5px; padding: 0 6px; }
+  .track { display: block; width: 100%; height: 40px; }
+  .axis { margin-top: 2px; }
+
+  .lower { margin-top: 44px; display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 40px; }
+  .lower h2, .reg-h { font-size: 18px; letter-spacing: -0.01em; border-bottom: 1px solid var(--n-900); padding-bottom: 8px; margin-bottom: 12px; }
+  .strip100 { display: flex; height: 22px; border-radius: 4px; overflow: hidden; gap: 2px; }
+  .strip100 span { background: var(--n-300); min-width: 3px; }
+  .strip100 span:first-child { background: var(--accent); }
+  .strip100 span.unk { background: var(--danger); }
+  .dl { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; columns: 2; column-gap: 20px; }
+  .dl li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; break-inside: avoid; border-bottom: 1px solid var(--line-soft); }
+  .dl li.unk { color: var(--danger); font-weight: 560; }
+  .note { font-size: 14px; color: var(--text-2); line-height: 1.5; }
+  .note b { color: var(--text); }
+  .trust { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .trust li { font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); }
+  .trust q { quotes: "«" "»"; font-weight: 520; }
+  .trust .why { color: var(--text-2); margin-top: 3px; font-size: 13.5px; }
+  .reg-h { margin-top: 44px; display: flex; justify-content: space-between; align-items: baseline; }
+  .reg-h .muted { font-size: 13px; font-weight: 400; }
+
+  @media (max-width: 1100px) { .lower { grid-template-columns: minmax(0, 1fr); } .board { --rail: 300px; } }
+  @media (max-width: 720px) {
+    .page { padding: 16px 16px 48px; }
+    .head { grid-template-columns: 1fr; }
+    .lead { font-size: 21px; }
+    .row { grid-template-columns: minmax(0, 1fr); }
+    .chart-row .chartcell { margin-top: 16px; }
+    .lanes-h > :last-child, .axis { display: none; }
+    .lane .trackcell { margin-top: 4px; }
+    .dl { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><b>UniPulse</b><span>Пульс университета · хронология</span></div>
+  <div class="period" role="group" aria-label="Период"><button data-p="7">7 дней</button><button data-p="30">30 дней</button><button data-p="sem">Семестр</button></div>
+  <span class="range" data-range></span>
+  <button class="btn" id="export" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>Экспорт CSV</button>
+</header>
+<main id="app" class="page">
+  <div class="skel" style="height:34px;width:60%"></div>
+  <div class="skel" style="height:200px;margin-top:24px"></div>
+  <div class="skel" style="height:240px;margin-top:16px"></div>
+</main>
+<script src="../../data/demo.js"></script>
+<script src="../shared/pulse.js"></script>
+<script>
+(function () {
+  const P = Pulse, esc = P.esc, W = 1000, GAP = 4;
+
+  function render(root, S, D) {
+    const h = P.headline(S);
+    if (!h) {
+      root.innerHTML = `<div class="state"><h2>За ${S.label} системных проблем нет</h2><p>Пришло ${P.appealsW(S.n)}, ни одно не сложилось в повторяющуюся проблему. Выберите период длиннее.</p></div>`;
+      return;
+    }
+    // ось: окно + 3 недели до него (семестр — целиком), график и дорожки делят одну шкалу
+    const firstWin = S.weeks.findIndex((w) => w.inWindow);
+    const off = S.key === "sem" ? 0 : Math.max(0, firstWin - 3);
+    S = Object.assign({}, S, { weeks: S.weeks.slice(off), spikes: S.spikes.map((s) => Object.assign({}, s, { i: s.i - off })).filter((s) => s.i >= 0) });
+    const p = h.p, n = S.weeks.length, w0 = S.weeks[0].start, step = (W + GAP) / n;
+    const X = (d) => ((d - w0) / P.DAY / 7) * step;
+    const byId = new Map(D.appeals.map((a) => [a.id, a]));
+    const fx = X(S.from), tx = X(S.end);
+
+    // дорожка проблемы: обращения по дням, высота = число за день; повторный инцидент — цветом «повтор»
+    function track(q) {
+      const repIds = new Set(q.repeat_after_fix ? q.repeat_after_fix.appeal_ids : []);
+      const days = {};
+      q.appeal_ids.forEach((id) => { const a = byId.get(id); if (!a) return; const k = a.date.slice(0, 10); (days[k] = days[k] || { n: 0, rep: false, d: P.parse(k + " 00:00") }).n++; if (repIds.has(id)) days[k].rep = true; });
+      const dw = Math.max(3, step / 7 - 1.2);
+      let s = `<rect x="${fx}" y="0" width="${Math.max(0, Math.min(W, tx) - fx)}" height="40" fill="var(--accent-soft)" opacity=".55"/>`;
+      s += `<line x1="0" x2="${W}" y1="39.5" y2="39.5" stroke="var(--n-200)"/>`;
+      Object.values(days).forEach((x) => {
+        const hgt = Math.min(36, 6 + x.n * 5), inw = x.d >= S.from && x.d < S.end;
+        if (x.d < w0) return;
+        s += `<rect x="${X(x.d).toFixed(1)}" y="${40 - hgt}" width="${dw.toFixed(1)}" height="${hgt}" rx="1" fill="${x.rep ? "var(--warn)" : inw ? "var(--accent)" : "var(--n-300)"}"/>`;
+      });
+      if (q.repeat_after_fix) {
+        const r = q.repeat_after_fix, a = X(P.parse(r.earlier_start)), b = X(P.parse(q.incidents.find((i) => i.gid === r.incident_id).start));
+        s += `<path d="M${a + 4} 6 H ${b}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>`;
+      }
+      return `<svg class="track" viewBox="0 0 ${W} 40" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`;
+    }
+
+    const lanes = S.problems.slice(0, 5).map((q, i) => `
+      <div class="row lane" data-tip-title="${esc(q.problem_id)} · ${esc(q.label)} · ${P.appealsW(q.n)} за период" data-tip-ids="${esc(P.idsTip(q.ids))}">
+        <div class="who"><span class="r">${i + 1}</span><span class="t">${esc(q.lbl.what)}</span><span class="n num">${q.n}</span>
+          <span class="m"><span>${esc(q.lbl.where || "место не указано")}</span><span>${esc(q.dept)}</span>${q.nInc ? `<span>${q.nInc} инц.</span>` : ""}${q.repeatIn ? `<span class="tag tag-repeat">${P.ICONS.repeat}повтор</span>` : ""}</span></div>
+        <div class="trackcell">${track(q)}</div>
+      </div>`).join("");
+
+    // ось месяцев под дорожками
+    let ax = "";
+    S.weeks.forEach((w, i) => { if (n <= 9 || i % 2 === 0 || i === n - 1) ax += `<text x="${(i * step + step / 2).toFixed(1)}" y="12" text-anchor="middle" style="font-size:11px;fill:var(--text-3)">${w.partial ? "идёт" : P.dm(w.start)}</text>`; });
+
+    const total = S.depts.reduce((s, d) => s + d.n, 0) || 1;
+    const rep = S.repeats[0];
+    const rRoom = rep ? rep.repeat_after_fix.places.join(", ").replace(/^Корпус \d+, /, "") : "";
+
+    root.innerHTML = `
+      <div class="head">
+        <div>
+          <h1 class="lead">${h.quiet ? `Спокойно: за ${S.label} крупных проблем нет, в самой большой — ${P.appealsW(h.n)}: <span class="what">${esc(h.what)}</span>, ${esc(h.place)}.` : `Главное: <span class="what">${esc(h.what)}</span> — ${esc(h.place)}. <span class="n" data-tip-title="Исходные обращения ${esc(p.problem_id)}" data-tip-ids="${esc(P.idsTip(p.ids))}">${P.appealsW(h.n)}</span> за ${h.span} дн.${esc(h.inc)}${h.rep.yes ? `, <span class="rep">повтор после починки</span>` : ", не повтор"}.`}</h1>
+          <p class="sub">Отвечает ${esc(p.department_name)}${p.regulation ? ` · срок по <span class="id">${esc(p.regulation.id)}</span>: ${esc(p.regulation.sla.toLowerCase())}` : ""}${p.precedent ? ` · похожий случай <span class="id">${esc(p.precedent.id)}</span> закрыт за ${p.precedent.days} дн.` : ""}</p>
+        </div>
+      </div>
+
+      <div class="board">
+        <div class="row chart-row">
+          <div class="ticker">
+            <div class="tk"><div class="v num">${S.n}</div><div class="l">обращений${S.delta == null ? " с 01.09" : `, <span class="d ${S.delta > 0 ? "up" : "down"}">${S.delta > 0 ? "+" : ""}${S.delta}%</span> к предыдущим ${S.key === "7" ? "7 дням" : "30 дням"}`}</div></div>
+            <div class="tk"><div class="v num">${S.problems.length}</div><div class="l">системных проблем</div></div>
+            <div class="tk"><div class="v num">${S.share}%</div><div class="l">обращений попали в проблемы</div></div>
+            <div class="tk ${S.repeats.length ? "warn" : ""}"><div class="v num">${S.repeats.length}</div><div class="l">${P.plural(S.repeats.length, "повтор", "повтора", "повторов")} после починки</div></div>
+          </div>
+          <div class="chartcell">
+            <div class="chart-cap"><span><b>Обращения по неделям</b> · ${S.key === "sem" ? "семестр" : "период и 3 недели до него"}, период подсвечен</span><span>акцентом — доля главной проблемы ${esc(p.problem_id)}</span></div>
+            ${P.weekChart(S, { w: W, h: 190, gap: GAP, highlight: p.problem_id, labelEvery: n > 9 ? 2 : 1, spikeChars: 40 })}
+          </div>
+        </div>
+
+        <div class="row lanes-h"><h2>Что решать первым</h2><span class="muted">каждый столбик — обращения за день · порядок: обращений × свежесть × охват × повтор</span></div>
+        ${lanes}
+        <div class="row axis"><div></div><svg viewBox="0 0 ${W} 16" width="100%" aria-hidden="true">${ax}</svg></div>
+      </div>
+
+      <div class="lower">
+        <section>
+          <h2>Нагрузка отделов</h2>
+          <div class="strip100" aria-hidden="true">${S.depts.map((d) => `<span class="${d.id === "UNKNOWN" ? "unk" : ""}" style="flex:${d.n}" data-tip-title="${esc(d.name)}: ${P.appealsW(d.n)} (${Math.round((d.n / total) * 100)}%)" data-tip-ids="${esc(P.idsTip(d.ids))}"></span>`).join("")}</div>
+          <ul class="dl">${S.depts.map((d) => `<li class="${d.id === "UNKNOWN" ? "unk" : ""}"><span>${esc(d.name)}</span><span class="num">${d.n}</span></li>`).join("")}</ul>
+        </section>
+        <section>
+          <h2>Повторы после починки</h2>
+          ${rep ? `<p class="note"><b>${esc(rep.lbl.what)}</b>, ${esc(rep.lbl.where)}: ${esc(P.repeatText(rep))}.</p>${P.repeatStrip(rep, { w: 520 })}`
+                : `<p class="note">За ${S.label} повторов после починки нет.</p>`}
+        </section>
+        <section>
+          <h2>Можно ли верить связям</h2>
+          <p class="note" style="margin-bottom:10px">Похожие обращения в другом здании или о другом в том же месте система <b>не склеивает</b>:</p>
+          <ul class="trust">${S.trust.map((t) => `<li><q>${esc(t.text)}</q> <span class="muted">· ${esc(t.place)}</span><div class="why">${esc(t.kind === "другое здание" ? "Другое здание" : "Другая суть")} — не в <span class="id">${esc(t.owner)}</span>, похожесть ${t.similarity.toFixed(2)} (порог 0.62)</div></li>`).join("")}</ul>
+        </section>
+      </div>
+
+      <h2 class="reg-h">Все проблемы за период <span class="muted">наведите на строку — исходные ID</span></h2>
+      <div id="reg"></div>`;
+    P.bindRegistry(root.querySelector("#reg"), S);
+  }
+
+  P.boot(render);
+})();
+</script>
+</body>
+</html>

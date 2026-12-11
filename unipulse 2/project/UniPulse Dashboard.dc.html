@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;background:#FFFFFF;color:#141414;font-family:'Golos Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#141414;text-decoration:none}
+a:hover{color:#E0561F}
+*{box-sizing:border-box}
+</style>
+</helmet>
+<div style="display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh">
+<aside style="position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:28px;padding:28px 16px 20px;border-right:1px solid #EDEDE8;background:#FFFFFF">
+  <div style="display:flex;align-items:center;gap:10px;padding:0 12px">
+    <span style="width:30px;height:30px;border-radius:9px;background:#141414;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">U</span>
+    <span style="font-size:18px;font-weight:700;letter-spacing:-0.02em">UniPulse</span>
+  </div>
+  <nav style="display:flex;flex-direction:column;gap:2px">
+    <span style="padding:0 12px 8px;font-size:12px;color:#A3A39C">Работа</span>
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+      <a href="{{ n.href }}" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-size:14px;white-space:nowrap;background:{{ n.bg }};color:{{ n.color }};font-weight:{{ n.weight }}" style-hover="background:#F5F5F2;color:#141414">
+        <span style="width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1">{{ n.icon }}</span>
+        <span style="flex:1">{{ n.label }}</span>
+        <sc-if value="{{ n.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="background:{{ n.badgeBg }};color:{{ n.badgeFg }};border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600">{{ n.badge }}</span></sc-if>
+      </a>
+    </sc-for>
+  </nav>
+  <nav style="display:flex;flex-direction:column;gap:2px">
+    <span style="padding:0 12px 8px;font-size:12px;color:#A3A39C">Система</span>
+    <sc-for list="{{ nav2 }}" as="n" hint-placeholder-count="3">
+      <a href="#" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-size:14px;white-space:nowrap;color:#55554F" style-hover="background:#F5F5F2;color:#141414">
+        <span style="width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1">{{ n.icon }}</span><span>{{ n.label }}</span>
+      </a>
+    </sc-for>
+  </nav>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:12px">
+    <div style="background:#F5F5F2;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500"><span style="width:8px;height:8px;border-radius:50%;background:#3E8E5A"></span>Разбор работает</div>
+      <span style="font-size:12.5px;line-height:1.4;color:#7A7A74">Последнее обращение обработано 2 мин назад</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 12px">
+      <span style="width:34px;height:34px;border-radius:50%;background:#E6E6E1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">ЕС</span>
+      <div style="display:flex;flex-direction:column;gap:1px;min-width:0"><span style="font-size:14px;font-weight:500">Е. Смирнова</span><span style="font-size:12px;color:#7A7A74">оператор</span></div>
+    </div>
+  </div>
+</aside>
+<div style="min-width:0;padding:0 40px 64px;display:flex;flex-direction:column;gap:16px">
+
+  <header style="display:flex;align-items:center;gap:12px;padding:28px 0 12px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <span style="font-size:26px;font-weight:600;letter-spacing:-0.02em">Обзор</span>
+      <span style="font-size:13px;color:#7A7A74">10.11–09.12.2026 · обновлено в 01:53</span>
+    </div>
+    <label style="margin-left:auto;display:flex;align-items:center;gap:8px;background:#F5F5F2;border-radius:999px;padding:0 16px;height:40px;width:240px;color:#A3A39C;font-size:14px"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#8C8C86" stroke-width="1.6"><circle cx="7" cy="7" r="5"></circle><path d="M11 11l3.5 3.5"></path></svg><input placeholder="Поиск по обращениям" style="border:0;background:transparent;font:inherit;font-size:14px;color:#141414;outline:none;flex:1;min-width:0"></label>
+    <div style="display:flex;gap:2px;background:#F3F3F0;padding:4px;border-radius:999px">
+      <sc-for list="{{ periods }}" as="p" hint-placeholder-count="3">
+        <button onClick="{{ p.onClick }}" style="border:0;border-radius:999px;padding:8px 18px;font:inherit;font-size:14px;cursor:pointer;background:{{ p.bg }};color:{{ p.color }};box-shadow:{{ p.shadow }}">{{ p.label }}</button>
+      </sc-for>
+    </div>
+    <button style="height:40px;padding:0 18px;border:1px solid #E2E2DD;border-radius:999px;background:#FFFFFF;font:inherit;font-size:14px;cursor:pointer" style-hover="background:#F5F5F2">Экспорт CSV</button>
+  </header>
+
+  <section style="background:#F5F5F2;border-radius:28px;padding:36px 40px 28px;display:flex;flex-direction:column;gap:32px">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:15px;color:#7A7A74">Обращения студентов · {{ rangeLabel }}</span>
+        <div style="display:flex;align-items:baseline;gap:16px">
+          <span style="font-size:112px;line-height:.9;font-weight:600;letter-spacing:-0.05em">{{ total }}</span>
+          <span style="font-size:15px;color:{{ deltaColor }};font-weight:500">{{ delta }}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <sc-for list="{{ legend }}" as="l" hint-placeholder-count="3">
+          <button onClick="{{ l.onClick }}" style="display:flex;align-items:center;gap:8px;border:1px solid #E2E2DD;border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;cursor:pointer;background:{{ l.bg }};color:{{ l.color }}"><span style="width:10px;height:10px;border-radius:3px;background:{{ l.swatch }}"></span>{{ l.label }}<span style="color:#7A7A74">{{ l.value }}</span></button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px">
+      <div style="height:320px;display:flex;flex-direction:column;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:11px;color:#A3A39C;text-align:right;margin-top:-6px;padding-bottom:0">
+        <sc-for list="{{ ticks }}" as="t" hint-placeholder-count="5"><span>{{ t }}</span></sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div onMouseLeave="{{ clearHover }}" style="height:320px;position:relative;display:flex;align-items:flex-end;gap:{{ barGap }}">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none">
+            <div style="border-top:1px dashed #E2E2DD"></div><div style="border-top:1px dashed #E2E2DD"></div><div style="border-top:1px dashed #E2E2DD"></div><div style="border-top:1px dashed #E2E2DD"></div><div style="border-top:1px solid #D6D6D0"></div>
+          </div>
+          <sc-for list="{{ bars }}" as="b" hint-placeholder-count="30">
+            <div onMouseEnter="{{ b.onHover }}" style="flex:1;height:100%;position:relative;display:flex;flex-direction:column;justify-content:flex-end;cursor:default;opacity:{{ b.opacity }};transition:opacity .15s">
+              <div style="display:flex;flex-direction:column;border-radius:6px 6px 2px 2px;overflow:hidden">
+                <div style="height:{{ b.hr }};background:#D9D9D3"></div>
+                <div style="height:{{ b.hq }};background:#A3A39C"></div>
+                <div style="height:{{ b.hc }};background:#141414"></div>
+              </div>
+              <sc-if value="{{ b.tip }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;bottom:{{ b.tipBottom }};left:{{ b.tipLeft }};transform:{{ b.tipX }};width:184px;background:#FFFFFF;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(20,20,20,.08);display:flex;flex-direction:column;gap:6px;z-index:2;pointer-events:none">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;color:#7A7A74">{{ b.date }}</span><span style="font-size:20px;font-weight:600">{{ b.total }}</span></div>
+                  <sc-if value="{{ b.hasNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:12.5px;line-height:1.35;color:#E0561F;font-weight:500">{{ b.note }}</span></sc-if>
+                  <div style="display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#55554F">
+                    <div style="display:flex;justify-content:space-between"><span>Жалобы</span><span>{{ b.c }}</span></div>
+                    <div style="display:flex;justify-content:space-between"><span>Вопросы</span><span>{{ b.q }}</span></div>
+                    <div style="display:flex;justify-content:space-between"><span>Просьбы</span><span>{{ b.r }}</span></div>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ b.mark }}" hint-placeholder-val="{{ false }}">
+                <span style="position:absolute;bottom:{{ b.markBottom }};left:50%;transform:translateX(-50%);background:#E0561F;color:#FFFFFF;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none">{{ b.total }}</span>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:{{ barGap }};font-family:'JetBrains Mono',monospace;font-size:11px;color:#A3A39C">
+          <sc-for list="{{ bars }}" as="b" hint-placeholder-count="30"><span style="flex:1;text-align:center;white-space:nowrap;overflow:visible">{{ b.label }}</span></sc-for>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div style="display:flex;flex-wrap:wrap;gap:16px">
+
+    <section style="flex:7 1 440px;background:#F5F5F2;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 16px">
+        <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Что решать первым</span>
+        <span style="font-size:13px;color:#7A7A74">обращений за период</span>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{ top }}" as="t" hint-placeholder-count="5">
+          <div style="display:grid;grid-template-columns:28px minmax(0,1fr) 56px;gap:14px;align-items:center;padding:14px 0;border-top:1px solid #E6E6E1">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#A3A39C">{{ t.rank }}</span>
+            <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <span style="font-size:15.5px;font-weight:500">{{ t.title }}</span>
+                <sc-if value="{{ t.repeat }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px;font-weight:600;color:#E0561F;background:#FBE6DC;padding:2px 8px;border-radius:999px">повтор</span></sc-if>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="flex:1;height:4px;background:#E6E6E1;border-radius:2px;overflow:hidden"><div style="height:100%;width:{{ t.w }};background:{{ t.barColor }};border-radius:2px"></div></div>
+                <span style="font-size:12.5px;color:#7A7A74;white-space:nowrap">{{ t.meta }}</span>
+              </div>
+            </div>
+            <span style="font-size:26px;font-weight:600;text-align:right;letter-spacing:-0.02em">{{ t.n }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="flex:5 1 340px;background:#141414;color:#FFFFFF;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Ждут вашей проверки</span>
+        
+      </div>
+      <div style="display:flex;align-items:baseline;gap:14px">
+        <span style="font-size:88px;line-height:.9;font-weight:600;letter-spacing:-0.05em">7</span>
+        <span style="font-size:15px;line-height:1.4;color:#B5B5AE">групп с готовым черновиком.<br>Ответа ждут 24 студента</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto">
+        <sc-for list="{{ waiting }}" as="w" hint-placeholder-count="3">
+          <a href="UniPulse.dc.html" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#232322;color:#FFFFFF" style-hover="background:#2E2E2C">
+            <span style="width:8px;height:8px;border-radius:50%;background:{{ w.dot }}"></span>
+            <span style="flex:1;font-size:14.5px">{{ w.title }}</span>
+            <span style="font-size:13px;color:#8C8C86;white-space:nowrap">{{ w.n }} студ.</span>
+          </a>
+        </sc-for>
+        <a href="UniPulse.dc.html" style="margin-top:8px;display:flex;justify-content:center;padding:14px;border-radius:999px;background:#FFFFFF;color:#141414;font-size:14.5px;font-weight:600" style-hover="background:#ECECE8">Открыть очередь</a>
+      </div>
+    </section>
+
+    <section style="flex:4 1 260px;background:#F5F5F2;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:24px">
+      <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">По типу</span>
+      <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;gap:3px">
+        <div style="flex:{{ mix.c }};background:#141414"></div><div style="flex:{{ mix.q }};background:#A3A39C"></div><div style="flex:{{ mix.r }};background:#D9D9D3"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:34px;font-weight:600;letter-spacing:-0.03em">{{ mix.c }}</span><span style="font-size:13px;color:#7A7A74">жалоб</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:34px;font-weight:600;letter-spacing:-0.03em">{{ mix.q }}</span><span style="font-size:13px;color:#7A7A74">вопросов</span></div>
+        <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:34px;font-weight:600;letter-spacing:-0.03em">{{ mix.r }}</span><span style="font-size:13px;color:#7A7A74">просьб</span></div>
+      </div>
+    </section>
+
+    <section style="flex:4 1 260px;background:#F5F5F2;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:20px">
+      <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Нагрузка отделов</span>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <sc-for list="{{ depts }}" as="d" hint-placeholder-count="5">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;font-size:14px"><span>{{ d.name }}</span><span style="font-weight:600">{{ d.n }}</span></div>
+            <div style="height:6px;background:#E6E6E1;border-radius:3px;overflow:hidden"><div style="height:100%;width:{{ d.w }};background:#141414;border-radius:3px"></div></div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="flex:4 1 260px;background:#F5F5F2;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Скрыто данных</span>
+        <span style="font-size:13px;color:#7A7A74">до того, как обращение увидит человек</span>
+      </div>
+      <span style="font-size:64px;line-height:1;font-weight:600;letter-spacing:-0.04em">{{ pii.total }}</span>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto">
+        <sc-for list="{{ pii.items }}" as="p" hint-placeholder-count="5">
+          <span style="display:flex;gap:8px;align-items:baseline;background:#FFFFFF;border-radius:999px;padding:7px 12px;font-size:13px;white-space:nowrap"><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#55554F">{{ p.k }}</span><span style="font-weight:600">{{ p.v }}</span></span>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="flex:8 1 480px;background:#F5F5F2;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:28px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Повтор после починки</span>
+          <span style="font-size:14px;color:#55554F">«Пропала сеть» — закрыли 10.11, через 16 дней обращения пошли снова. В кружке — число обращений за день</span>
+        </div>
+        <span style="font-size:12px;font-weight:600;color:#E0561F;background:#FBE6DC;padding:5px 12px;border-radius:999px">причина не устранена</span>
+      </div>
+      <div style="position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding-top:4px">
+        <div style="position:absolute;left:12.5%;right:12.5%;top:22px;border-top:2px solid #E2E2DD"></div>
+        <sc-for list="{{ timeline }}" as="e" hint-placeholder-count="4">
+          <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+            <span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;background:{{ e.bg }};color:{{ e.fg }};border:2px solid {{ e.border }}">{{ e.n }}</span>
+            <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:500">{{ e.date }}</span><span style="font-size:12.5px;font-weight:500;color:{{ e.whereColor }}">{{ e.where }}</span></div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="flex:4 1 260px;background:#F5F5F2;border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:20px">
+      <span style="font-size:20px;font-weight:600;letter-spacing:-0.01em">Время до ответа</span>
+      <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:64px;line-height:1;font-weight:600;letter-spacing:-0.04em">3,4</span><span style="font-size:20px;font-weight:500;color:#55554F">ч</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto;font-size:14px">
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#55554F">В срок регламента</span><span style="font-weight:600;white-space:nowrap">96%</span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#55554F">Медиана, прошлый период</span><span style="font-weight:600;white-space:nowrap">5,1 ч</span></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const D30 = [3,2,4,5,3,1,2,4,6,5,7,6,3,2,5,8,9,7,6,3,2,4,5,6,9,11,8,4,2,1];
+const SEM = [18,22,21,15,19,23,20,19,17,25,36,41,28,24,20,9];
+const fmt = d => String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
+const day = i => { const d=new Date(2026,10,10); d.setDate(d.getDate()+i); return d; };
+const split = (t,i) => { const c=Math.round(t*(0.46+0.1*Math.sin(i*1.7))); const q=Math.round((t-c)*0.62); return {c,q,r:t-c-q}; };
+const NOTES = {25:'Пропала сеть — повтор', 16:'Задержка стипендии'};
+const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c;};
+
+class Component extends DCLogic {
+  state = { period:'30', hidden:{}, hover:null };
+  build(){
+    const p=this.state.period;
+    if (p==='7') return D30.slice(-7).map((t,k)=>{const i=23+k;return {t,i,date:fmt(day(i)),label:k===6?'сегодня':fmt(day(i)),note:NOTES[i]};});
+    if (p==='sem') return SEM.map((t,i)=>{const d=new Date(2026,7,31);d.setDate(d.getDate()+i*7);return {t:t*1,i:i+40,date:'неделя с '+fmt(d),label:i===15?'идёт':(i%3===0?fmt(d):''),note:i===11?'Пропала сеть — повтор':null};});
+    return D30.map((t,i)=>({t,i,date:fmt(day(i)),label:i===29?'сегодня':(i%5===0?fmt(day(i)):''),note:NOTES[i]}));
+  }
+  renderVals(){
+    const st=this.state, H=320;
+    const raw=this.build().map(x=>({...x,...split(x.t,x.i)}));
+    const vis=x=>(st.hidden.c?0:x.c)+(st.hidden.q?0:x.q)+(st.hidden.r?0:x.r);
+    const mx=Math.max(4,...raw.map(vis)); const top=Math.ceil(mx/4)*4;
+    const peak=raw.reduce((b,x,k)=>vis(x)>vis(raw[b])?k:b,0);
+    const active=st.hover;
+    const px=v=>(v/top*H)+'px';
+    const n=raw.length;
+    const bars=raw.map((x,k)=>({
+      label:x.label,date:x.date,total:x.t,c:x.c,q:x.q,r:x.r,
+      hc:px(st.hidden.c?0:x.c),hq:px(st.hidden.q?0:x.q),hr:px(st.hidden.r?0:x.r),
+      opacity:st.hover==null||st.hover===k?1:0.35,
+      tip:k===active,mark:st.hover==null&&k===peak,markBottom:(vis(x)/top*H+8)+'px',hasNote:!!x.note,note:x.note||'',
+      ...(()=>{const want=vis(x)/top*H+14, TH=160; if(want<=H-TH) return {tipBottom:want+'px',tipLeft:'50%',tipX:k<n*0.15?'translateX(-20%)':k>n*0.8?'translateX(-80%)':'translateX(-50%)'};
+        const right=k<n*0.6; return {tipBottom:(H-TH)+'px',tipLeft:right?'100%':'0%',tipX:right?'translateX(10px)':'translateX(calc(-100% - 10px))'};})(),
+      onHover:()=>this.setState({hover:k})
+    }));
+    const sum=k=>raw.reduce((s,x)=>s+x[k],0);
+    const total=raw.reduce((s,x)=>s+x.t,0);
+    const mix={c:sum('c'),q:sum('q'),r:sum('r')};
+    const types=[['c','Жалобы','#141414'],['q','Вопросы','#A3A39C'],['r','Просьбы','#D9D9D3']];
+    const per={'7':['7 дней','+12% к прошлой неделе'],'30':['30 дней','+77% к прошлым 30 дням'],'sem':['семестр','16 недель с 31.08']};
+    const scale=total/143;
+    const TOP=[['Пропала сеть, ничего не грузится',20,'ИТ-служба',true],['Задержка стипендии',13,'Бухгалтерия',false],['Не войти в UComplex',11,'ИТ-служба',false],['Нет горячей воды',7,'Общежития',false],['Турникеты не читают пропуск',4,'Безопасность',false]];
+    const DEP=[['ИТ-служба',61],['Бухгалтерия',27],['Общежития',22],['Учебный отдел',19],['Безопасность',14]];
+    const s=v=>Math.max(1,Math.round(v*scale));
+    return {
+      periods:[['7','7 дней'],['30','30 дней'],['sem','Семестр']].map(([k,l])=>({label:l,bg:st.period===k?'#FFFFFF':'transparent',color:st.period===k?'#141414':'#7A7A74',shadow:st.period===k?'0 1px 3px rgba(20,20,20,.08)':'none',onClick:()=>this.setState({period:k,hover:null})})),
+      rangeLabel:per[st.period][0], total, delta:per[st.period][1], deltaColor:st.period==='sem'?'#7A7A74':'#E0561F',
+      legend:types.map(([k,l,col])=>({label:l,value:mix[k],swatch:st.hidden[k]?'#E2E2DD':col,bg:st.hidden[k]?'transparent':'#FFFFFF',color:st.hidden[k]?'#A3A39C':'#141414',onClick:()=>this.setState(x=>({hidden:{...x.hidden,[k]:!x.hidden[k]}}))})),
+      ticks:[top,top*0.75,top*0.5,top*0.25,0].map(v=>Math.round(v)),
+      bars, barGap:n>20?'6px':'14px', clearHover:()=>this.setState({hover:null}),
+      mix,
+      top:TOP.map(([t,v,m,rep],i)=>({rank:'0'+(i+1),title:t,n:s(v),meta:m,repeat:rep,w:(v/20*100)+'%',barColor:rep?'#E0561F':'#141414'})),
+      waiting:[['Пропала сеть, ничего не грузится',6,'#E0561F'],['Стипендия за ноябрь',5,'#6E6E68'],['Холодно в аудиториях',3,'#6E6E68']].map(([t,n,dot])=>({title:t,n,dot})),
+      depts:DEP.map(([name,v])=>({name,n:s(v),w:(v/61*100)+'%'})),
+      pii:{total:s(412),items:[['ФИО',s(156)],['телефон',s(88)],['email',s(71)],['№ студбилета',s(54)],['комната',s(43)]].map(([k,v])=>({k,v}))},
+      timeline:[[5,'10.11','закрыли'],[4,'12.11',''],[7,'16.11',''],[4,'26.11','снова']].map(([n,date,tag])=>{const hot=tag==='снова';return {n,date,where:tag||' ',whereColor:hot?'#E0561F':'#7A7A74',bg:hot?'#E0561F':'#FFFFFF',fg:hot?'#FFFFFF':'#141414',border:hot?'#E0561F':'#D6D6D0'};}),
+      nav:[['◫','Обзор','#',true,null],['☰','Очередь проверки','UniPulse.dc.html',false,7],['✉','Все обращения','#',false,143],['⧉','Инциденты','#',false,34],['◷','Ответы','#',false,null],['▤','Отделы','#',false,null]].map(([icon,label,href,on,badge])=>({icon,label,href,bg:on?'#F5F5F2':'transparent',color:on?'#141414':'#55554F',weight:on?600:400,hasBadge:badge!=null,badge,badgeBg:label==='Очередь проверки'?'#E0561F':'#F0F0EC',badgeFg:label==='Очередь проверки'?'#FFFFFF':'#7A7A74'})),
+      nav2:[['◔','Отчёты'],['⚿','Маскирование'],['⚙','Настройки']].map(([icon,label])=>({icon,label}))
+    };
+  }
+}
+</script>
+</body>
+</html>

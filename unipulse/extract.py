@@ -141,7 +141,7 @@ class Extractor:
                           repeat=bool(d["repeat"]) or bool(REPEAT_RE.search(masked_text)),
                           department_id=dep, source=r.source)
 
-    def extract_many(self, texts: list[str], workers: int = 4) -> list[Extraction]:
+    def extract_many(self, texts: list[str], workers: int | None = None) -> list[Extraction]:
         if self.llm is None:
             return [self.rules(t) for t in texts]
         return self.llm.map(self.extract, texts, workers=workers)

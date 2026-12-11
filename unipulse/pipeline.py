@@ -130,7 +130,8 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
         rooms = [l.room for l in locs] if use_loc else [""] * n
         eligible = [x == "complaint" for x in intents]
         params = params or Params()
-        groups = group(V, buildings, rooms, ts, [r.department_id for r in routes], eligible, params)
+        live = [bool(x) for x in df["live"].fillna(False)] if "live" in df.columns else None  # из /api/appeal
+        groups = group(V, buildings, rooms, ts, [r.department_id for r in routes], eligible, params, live=live)
         problem, incident = groups.problem, groups.incident
         timings["group"] = time.time() - t0
 
