@@ -163,6 +163,9 @@ html, body { height: 100%; overflow: hidden; background: var(--panel); }
   });
 
   poll(); setInterval(poll, 1000);
+  /* ?run=N — сам запустить сценарий N, когда чат студента загрузится (для снимков и репетиции) */
+  const auto = +new URLSearchParams(location.search).get("run");
+  if (auto) $("f-student").addEventListener("load", () => setTimeout(() => run(auto - 1), 600), { once: true });
 })();
 </script>
 </body>
