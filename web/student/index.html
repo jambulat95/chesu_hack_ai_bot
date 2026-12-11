@@ -3,70 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Новое обращение — UniPulse</title>
+<title>Обращение в университет</title>
 <link rel="stylesheet" href="../shared/ui.css">
 <link rel="stylesheet" href="student.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%23141414%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EU%3C/text%3E%3C/svg%3E">
 </head>
 <body>
-<div class="shell">
-  <aside class="side">
-    <div class="brand"><span class="mark">U</span><b>UniPulse</b></div>
-    <nav class="nav" aria-label="Разделы">
-      <span class="cap">Работа</span>
-      <a href="../pulse/"><span class="ic">◫</span><span class="lbl">Обзор</span></a>
-      <a href="../operator/"><span class="ic">☰</span><span class="lbl">Очередь операторов</span><span class="badge hot" id="nav-queue" hidden></span></a>
-      <a href="./" aria-current="page"><span class="ic">✉</span><span class="lbl">Новое обращение</span></a>
-    </nav>
-    <div class="side-foot">
-      <div class="status" id="status"><div class="h"><span class="dot"></span><span>Проверяю сервер…</span></div></div>
-      <div class="who"><span class="av">С</span><div><span class="n">Студент</span><span class="r">пишет обращение</span></div></div>
+<div class="win">
+  <header class="head">
+    <span class="mark">U</span>
+    <div class="ttl"><b>Обращение в университет</b><span>Напишите, что случилось, или задайте вопрос — ответит сотрудник</span></div>
+    <button type="button" class="new" id="new" hidden>Новый диалог</button>
+  </header>
+  <main class="log" id="log" aria-live="polite"></main>
+  <form class="compose" id="f" novalidate>
+    <div class="box">
+      <textarea id="text" rows="1" maxlength="2000" placeholder="Сообщение" aria-label="Сообщение"></textarea>
+      <button class="send" id="send" type="submit" aria-label="Отправить">↑</button>
     </div>
-  </aside>
-  <main class="main">
-    <header class="top">
-      <div><h1>Новое обращение</h1><div class="sub">так обращение видит студент · справа — что с ним сделала система</div></div>
-    </header>
-
-    <div class="st-grid">
-      <section class="card form-card" aria-labelledby="h">
-        <h2 id="h">Что случилось?</h2>
-        <p class="intro">Опишите проблему или задайте вопрос. Обращение попадёт в нужный отдел, ответит сотрудник.</p>
-        <form id="f" novalidate>
-          <label class="fld">Текст обращения
-            <textarea id="text" name="text" maxlength="2000" required placeholder="Например: в аудитории 305 третьего корпуса третий день нет интернета"></textarea>
-            <span class="count" id="count">0 / 2000</span>
-          </label>
-          <div class="examples" aria-label="Примеры для демо">Примеры:
-            <button type="button" data-ex="Опять нет интернета в 305 аудитории третьего корпуса, ничего не грузится">снова нет интернета в 305</button>
-            <button type="button" data-ex="В 305 аудитории третьего корпуса не работает проектор">проектор в 305</button>
-            <button type="button" data-ex="Как оформить академ?">как оформить академ</button>
-          </div>
-          <div class="place">
-            <label class="fld"><span>Корпус или здание <span class="opt">· необязательно</span></span><input type="text" id="building" placeholder="Корпус 3, Общежитие №2"></label>
-            <label class="fld"><span>Аудитория <span class="opt">· необяз.</span></span><input type="text" id="room" placeholder="305" inputmode="numeric"></label>
-          </div>
-          <div class="actions">
-            <button class="primary" id="send" type="submit">Отправить</button>
-            <span class="kbd-hint">⌘ Enter</span>
-            <span class="err" id="err" role="alert"></span>
-          </div>
-          <p class="privacy"><span aria-hidden="true">🔒</span><span><b>Имя, телефон, почта и номер зачётки скрываются</b> до того, как текст увидит система. Обработка идёт на сервере университета.</span></p>
-        </form>
-      </section>
-
-      <section id="result" class="card result empty" aria-live="polite">
-        <span class="big-q">→</span>
-        <h2>Здесь появится результат</h2>
-        <p>После отправки будет видно, как система поняла обращение, в какой отдел направила, с чем связала и какой ответ подготовила оператору.</p>
-      </section>
-    </div>
-
-    <footer class="foot">
-      <span id="srv">Проверяю сервер…</span>
-      <button type="button" id="reset">Убрать демо-обращения</button>
-    </footer>
-  </main>
+    <p class="note">Имя, телефон и номер зачётки скрываются при обработке.</p>
+  </form>
 </div>
 <script src="student.js"></script>
 </body>

@@ -35,6 +35,8 @@
     const i = String(label).lastIndexOf(" — ");
     return i > 0 ? { what: label.slice(0, i), where: label.slice(i + 3) } : { what: label, where: "" };
   }
+  // название от модели может быть без « — место»: тогда место — здание карточки
+  const withPlace = (p) => { const l = splitLabel(p.label); return l.where ? l : { what: l.what, where: p.building || "" }; };
   const shortRoom = (pl) => String(pl || "").replace(/^Корпус \d+, /, "");
 
   /* ── состояние ── */
@@ -113,7 +115,7 @@
       const det = p.priority_detail || {};
       const score = ids.length * (0.5 + (det.freshness ?? 0)) * (det.coverage ?? 1) * (det.repeat ?? 1);
       const repeatIn = !!p.repeat_after_fix && (p.repeat_after_fix.appeal_ids || []).some((id) => ids.includes(id));
-      return Object.assign({}, p, { ids, n: ids.length, score, repeatIn, lbl: splitLabel(p.label), dept: SHORT[p.department_id] || p.department_name });
+      return Object.assign({}, p, { ids, n: ids.length, score, repeatIn, lbl: withPlace(p), dept: SHORT[p.department_id] || p.department_name });
     }).filter(Boolean).sort((a, b) => b.score - a.score || b.n - a.n);
 
     // типы
@@ -255,7 +257,7 @@
     const rows = shown.map((p, i) => `<button class="prow ${p.repeatIn ? "rep" : ""}" data-open="${esc(p.problem_id)}">
         <span class="rk">${pad(i + 1)}</span>
         <span class="body">
-          <span class="ttl"><span>${esc(p.lbl.what)}</span>${p.repeatIn ? `<span class="pill-hot">повтор</span>` : ""}</span>
+          <span class="ttl"><span>${esc(p.lbl.what)}</span>${p.repeatIn ? `<span class="pill-hot">повтор</span>` : ""}${p.common_cause ? `<span class="pill-soft">общая причина?</span>` : ""}</span>
           <span class="meter"><span class="track"><span class="fill" style="display:block;width:${(p.n / max) * 100}%"></span></span><span class="meta">${esc(p.lbl.where || "место не указано")} · ${esc(p.dept)}</span></span>
         </span>
         <span class="n">${p.n}</span></button>`).join("");
@@ -314,13 +316,17 @@
   function repeatHTML() {
     const p = S.repeat;
     if (!p) return `<section class="card w8"><h2>Повтор после починки</h2><p class="empty">Повторов не найдено: ни одно место не начало жаловаться снова после прежнего инцидента.</p></section>`;
-    const r = p.repeat_after_fix, inc = (p.incidents || []).slice(-6), n = inc.length;
+    const r = p.repeat_after_fix;
+    // первый инцидент может лежать в другой проблеме (разведены штрафом за время) — показываем его на той же ленте
+    const other = r.repeat_of_problem ? D.problems.find((x) => x.problem_id === r.repeat_of_problem) : null;
+    const pool = (p.incidents || []).concat(other ? (other.incidents || []).filter((i) => i.gid === r.repeat_of) : []);
+    const inc = pool.sort((x, y) => (x.start > y.start ? 1 : -1)).slice(-6), n = inc.length;
     const what = splitLabel(p.label).what, room = shortRoom(r.places.join(", "));
-    const src = (p.incidents || []).find((i) => i.gid === r.repeat_of);
+    const src = pool.find((i) => i.gid === r.repeat_of) || { start: r.earlier_start };
     return `<section class="card w8" data-open="${esc(p.problem_id)}" style="cursor:pointer">
       <div class="hd">
         <div><h2>Повтор после починки</h2>
-          <div class="rep-sub" style="margin-top:4px">«${esc(what)}» — в ${esc(room)} уже был инцидент ${src ? dm(parse(src.start)) : ""}, через ${r.gap_days} дн. там снова жалуются («снова», «опять» в ${nAppeals(r.marker_ids.length)}).${S.repeatOutside ? " Вне выбранного периода." : ""} В кружке — обращений в инциденте.</div></div>
+          <div class="rep-sub" style="margin-top:4px">«${esc(what)}» — в ${esc(room)} уже был инцидент ${src.start ? dm(parse(src.start)) : ""}, через ${r.gap_days} дн. там снова жалуются («снова», «опять» в ${nAppeals(r.marker_ids.length)}).${S.repeatOutside ? " Вне выбранного периода." : ""} В кружке — обращений в инциденте.</div></div>
         <span class="pill-hot" style="padding:5px 12px;font-size:12px">проверить, устранена ли причина</span>
       </div>
       <div class="tl" style="grid-template-columns:repeat(${n},1fr)">
@@ -359,12 +365,16 @@
         if (w) { out.push({ p, w }); break; }
       }
     }
-    if (!out.length) return "";
+    const H = (D.common_causes || [])[0];
+    if (!out.length && !H) return "";
+    const hyp = H ? `<li data-open="${esc(H.problem_ids[0])}" style="cursor:pointer"><span class="pill-soft">возможна общая причина</span>
+        ${esc(H.title.replace(/^Возможна общая причина:\s*/, ""))} <span class="muted">· <span class="id">${esc(H.problem_ids.join(", "))}</span> · уверенность ${esc(H.confidence)}</span>
+        <div class="r">${esc(H.reason)}</div></li>` : "";
     return `<section class="card w8">
       <div class="hd"><h2>Почему НЕ объединили</h2><span class="hint">похожие обращения, которые система оставила раздельно</span></div>
       <ul class="whynot">${out.map(({ p, w }) => `<li data-open="${esc(p.problem_id)}" style="cursor:pointer">
         <q>${esc(w.text)}</q> <span class="muted">· ${esc(w.place || "место не указано")} · <span class="id">${esc((w.ids || []).join(", "))}</span></span>
-        <div class="r">не вошло в «${esc(splitLabel(p.label).what)}» (${esc(p.problem_id)}): ${esc(w.reason)}</div></li>`).join("")}</ul>
+        <div class="r">не вошло в «${esc(splitLabel(p.label).what)}» (${esc(p.problem_id)}): ${esc(w.reason)}</div></li>`).join("")}${hyp}</ul>
       <p class="empty" style="margin:0">Одно место — не причина объединять. Разные здания не объединяются никогда.</p>
     </section>`;
   }
@@ -395,6 +405,7 @@
       <div class="dr-top">${rank >= 0 ? `<b style="color:var(--ink)">№ ${rank + 1} из ${S.problems.length}</b>` : ""}<span class="id">${esc(p.problem_id)}</span><span>${esc(p.department_name)}</span>${p.priority_level ? `<span>· приоритет ${esc(p.priority_level)}</span>` : ""}<button class="x" id="close" aria-label="Закрыть">×</button></div>
       <h2>${esc(lbl.what)}${lbl.where ? ` <span class="where">— ${esc(lbl.where)}</span>` : ""}</h2>
       ${r ? `<p class="rep-sub" style="margin:0"><span class="pill-hot">повтор</span> ${esc(r.reason)}</p>` : ""}
+      ${p.common_cause ? `<p class="rep-sub" style="margin:0"><span class="pill-soft">возможна общая причина</span> ${esc(p.common_cause.title.replace(/^Возможна общая причина:\s*/, ""))} — уверенность ${esc(p.common_cause.confidence)}. Связанные карточки: ${p.common_cause.other_problem_ids.map((x) => `<a href="#" class="id" data-open="${esc(x)}">${esc(x)}</a>`).join(", ")}. Карточки не объединены — это гипотеза для проверки.</p>` : ""}
       <dl class="facts" style="margin:0">
         <div><dt>Масштаб</dt><dd>${nAppeals(p.size)}${p.n_incidents ? ` · ${p.n_incidents} инц.` : ""}</dd></div>
         <div><dt>Период</dt><dd>${a ? (dm(a) === dm(b) ? dm(a) : `${dm(a)}–${dm(b)}`) : "—"}</dd></div>
@@ -403,6 +414,7 @@
       </dl>
       <div class="sec"><h3>Что пишут студенты</h3><ul class="quotes">${(p.quotes || []).map((x) => `<li><q>${esc(x.text)}</q><span class="src"><span class="id">${esc(x.id)}</span> · ${esc(x.place || "место не указано")}</span></li>`).join("")}</ul></div>
       <div class="sec"><h3>Что предлагает система</h3>${recs.length ? `<ol class="recs">${recs.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : `<p class="empty">Регламента и похожих закрытых случаев не нашлось — решает отдел.</p>`}</div>
+      ${p.precedent ? `<div class="sec"><h3>Похожий закрытый случай</h3><ul class="why"><li><b>${esc(p.precedent.id)} · ${esc(p.precedent.title)}</b>${p.precedent.location ? ` · ${esc(p.precedent.location)}` : ""} · закрыт ${esc(p.precedent.closed)} за ${esc(p.precedent.days)} дн.: ${esc(p.precedent.resolution)}</li>${p.history_here ? `<li><span class="pill-hot">здесь же</span> в этом месте такой случай уже закрывали — проверить, устранили ли причину</li>` : ""}</ul></div>` : ""}
       <div class="sec"><h3>Почему объединили</h3><ul class="why">${(p.why_merged || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
       ${(p.why_not || []).length ? `<div class="sec"><h3>Почему НЕ объединили с похожими</h3><ul class="whynot">${p.why_not.map((w) => `<li><q>${esc(w.text)}</q> <span class="muted">· ${esc(w.place || "место не указано")} · <span class="id">${esc((w.ids || []).join(", "))}</span></span><div class="r">${esc(w.reason)}</div></li>`).join("")}</ul></div>` : ""}
       <div class="sec"><h3>Обращения · ${p.appeal_ids.length}</h3><p class="ids">${p.appeal_ids.map(esc).join(", ")}</p></div>
@@ -437,8 +449,8 @@
     const ty = t.closest("[data-type]"); if (ty) { const k = ty.dataset.type; st.hidden[k] = !st.hidden[k]; ty.setAttribute("aria-pressed", String(!st.hidden[k])); return renderPlot(); }
     if (t.closest("#more")) { st.showAll = !st.showAll; return render(); }
     if (t.closest("#export")) return exportCSV();
+    const o = t.closest("[data-open]"); if (o) { e.preventDefault(); return openDrawer(o.dataset.open); }
     if (t.closest(".drawer")) return;
-    const o = t.closest("[data-open]"); if (o) return openDrawer(o.dataset.open);
   });
   app.addEventListener("mouseover", (e) => {
     const b = e.target.closest(".bar"); if (!b) return;

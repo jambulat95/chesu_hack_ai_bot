@@ -73,6 +73,7 @@ button { font: inherit; color: inherit; }
 .big { font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
 .empty { font-size: 14px; color: var(--ink-3); line-height: 1.45; }
 
+.pill-soft { font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: transparent; border: 1px dashed var(--ink-4); padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
 .pill-hot { font-size: 11.5px; font-weight: 600; color: var(--hot); background: var(--hot-soft); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 
 .state { max-width: 560px; margin: 120px auto; padding: 0 24px; }

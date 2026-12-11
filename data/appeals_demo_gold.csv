@@ -1,0 +1,57 @@
+id,department_id,problem_id,incident_id,problem_title,topic_id,intent,kb_doc,tricky,loc_building,loc_room
+A-0001,DEK,,,,,question,KB-DEK-03,,,
+A-0002,DEK,,,,,question,KB-DEK-01,,,
+A-0003,AHCH,,,,,complaint,,,Корпус 1,118
+A-0004,IT,D-NET3,D-NET3-I1,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,305
+A-0005,IT,D-NET3,D-NET3-I1,Нестабильная сеть в корпусе 3,,complaint,,lowercase;slang,Корпус 3,312
+A-0006,IT,D-NET3,D-NET3-I1,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,318
+A-0007,IT,D-NET5,D-NET5-I1,Нет сети в корпусе 5,,complaint,,false_friend,Корпус 5,204
+A-0008,IT,D-NET3,D-NET3-I1,Нестабильная сеть в корпусе 3,,complaint,,pii,Корпус 3,
+A-0009,IT,D-NET3,D-NET3-I1,Нестабильная сеть в корпусе 3,,complaint,,lowercase,Корпус 3,305
+A-0010,IT,D-NET5,D-NET5-I1,Нет сети в корпусе 5,,complaint,,false_friend,Корпус 5,204
+A-0011,IT,D-NET3,D-NET3-I1,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,
+A-0012,IT,D-NET5,D-NET5-I1,Нет сети в корпусе 5,,complaint,,false_friend;lowercase,Корпус 5,204
+A-0013,IT,D-NET3,D-NET3-I1,Нестабильная сеть в корпусе 3,,complaint,,,Корпус 3,312
+A-0014,IT,D-NET5,D-NET5-I1,Нет сети в корпусе 5,,complaint,,false_friend,Корпус 5,
+A-0015,IT,,,,,complaint,,no_location,,
+A-0016,FOOD,,,,,complaint,,,Столовая (корпус 1),
+A-0017,UMU,,,,,question,KB-UMU-02,,,
+A-0018,DEK,,,,,question,KB-DEK-03,lowercase;slang,,
+A-0019,IT,,,,,question,KB-IT-02,,,
+A-0020,SEC,,,,,complaint,,,Корпус 2,
+A-0021,DORM,,,,,question,,no_answer,,
+A-0022,FIN,,,,,question,KB-FIN-01,,,
+A-0023,DEK,,,,,question,KB-DEK-01,lowercase,,
+A-0024,LIB,,,,,complaint,,,,
+A-0025,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,,,
+A-0026,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,pii,,
+A-0027,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,slang;lowercase,,
+A-0028,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,pii,,
+A-0029,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,,,
+A-0030,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,,,
+A-0031,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,pii,,
+A-0032,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,,,
+A-0033,FIN,,,,,question,KB-FIN-03,personal,,
+A-0034,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,lowercase,,
+A-0035,FIN,D-STIP,D-STIP-I1,Задержка стипендии,,complaint,,,,
+A-0036,UMU,,,,,complaint,,,,
+A-0037,FIN,,,,,request,KB-FIN-03,personal,,
+A-0038,DEK,,,,,question,KB-DEK-03,slang,,
+A-0039,IT,,,,,complaint,,,Корпус 4,214
+A-0040,IT,D-NET3,D-NET3-I2,Нестабильная сеть в корпусе 3,,complaint,,recurrence,Корпус 3,305
+A-0041,IT,D-PROJ,D-PROJ-I1,Не работает проектор в 305,,complaint,,false_friend,Корпус 3,305
+A-0042,IT,D-NET3,D-NET3-I2,Нестабильная сеть в корпусе 3,,complaint,,recurrence;lowercase,Корпус 3,305
+A-0043,IT,D-NET3,D-NET3-I2,Нестабильная сеть в корпусе 3,,complaint,,recurrence,Корпус 3,305
+A-0044,IT,D-NET3,D-NET3-I2,Нестабильная сеть в корпусе 3,,complaint,,pii,Корпус 3,305
+A-0045,IT,D-PROJ,D-PROJ-I1,Не работает проектор в 305,,complaint,,false_friend,Корпус 3,305
+A-0046,DEK,,,,,question,KB-DEK-01,,,
+A-0047,UMU,,,,,question,KB-UMU-02,lowercase,,
+A-0048,DORM,D-WATER,D-WATER-I1,"Нет горячей воды, общежитие №2",,complaint,,,Общежитие №2,
+A-0049,DORM,D-WATER,D-WATER-I1,"Нет горячей воды, общежитие №2",,complaint,,,Общежитие №2,
+A-0050,DORM,D-WATER,D-WATER-I1,"Нет горячей воды, общежитие №2",,complaint,,slang;lowercase,Общежитие №2,
+A-0051,UNKNOWN,,,,,question,,no_answer,,
+A-0052,DORM,D-WATER,D-WATER-I1,"Нет горячей воды, общежитие №2",,complaint,,,Общежитие №2,
+A-0053,DORM,D-WATER,D-WATER-I1,"Нет горячей воды, общежитие №2",,complaint,,,Общежитие №2,
+A-0054,AHCH,,,,,complaint,,,Корпус 6,
+A-0055,UMU,,,,,question,KB-UMU-02,,,
+A-0056,UNKNOWN,,,,,unknown,,vague;lowercase,,

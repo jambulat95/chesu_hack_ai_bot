@@ -1,76 +1,98 @@
-/* Новое обращение (демо T17): POST /api/appeal → показываем шаги, которые сделала система.
-   Облик — student.css + ../shared/ui.css */
+/* Чат студента. Каждое сообщение — обращение (POST /api/appeal). Студент не видит, что делает система:
+   только свои сообщения и ответы сотрудника. Ответ = действие оператора reply / approve в /api/actions,
+   в котором есть id обращения студента; проверяем раз в 3 с. Переписка хранится в браузере студента. */
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const text = $("#text"), send = $("#send"), err = $("#err"), out = $("#result");
-  const EMPTY = out.innerHTML;
-  let serverOk = false;
+  const pad = (n) => String(n).padStart(2, "0");
+  const hm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const KEY = "unipulse.student.chat";
+  const text = $("#text"), sendBtn = $("#send"), log = $("#log");
 
-  const count = () => ($("#count").textContent = `${text.value.length} / 2000`);
-  text.addEventListener("input", count);
-  document.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = () => { text.value = b.dataset.ex; $("#building").value = ""; $("#room").value = ""; count(); text.focus(); }));
-  text.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("#f").requestSubmit(); } });
+  let mine = [];      // {text, at, id?, masked?, state: sending|sent|fail}
+  let replies = [];   // {text, at, key}
+  const seen = new Set();
+  try { mine = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (_) { mine = []; }
+  mine.forEach((m) => { if (m.state === "sending") m.state = "fail"; });
+  const save = () => localStorage.setItem(KEY, JSON.stringify(mine));
 
-  async function health() {
-    const st = $("#status");
-    try {
-      const h = await (await fetch("/api/health", { cache: "no-store" })).json();
-      serverOk = true;
-      st.className = "status on";
-      st.innerHTML = `<div class="h"><span class="dot"></span>Разбор работает</div><span class="t">${h.n_appeals} обращений в базе${h.added ? `, из них демо: ${h.added}` : ""}.</span>`;
-      $("#srv").textContent = `Сервер на связи · ${h.n_appeals} обращений в базе${h.added ? `, из них демо: ${h.added}` : ""}`;
-    } catch (e) {
-      serverOk = false;
-      st.className = "status";
-      st.innerHTML = `<div class="h"><span class="dot"></span>Сервер не запущен</div><span class="t">Отправка не сработает.</span>`;
-      $("#srv").innerHTML = `Сервер не запущен — отправка не сработает. Запуск: <code>.venv/bin/python -m unipulse.server</code>`;
+  async function getJSON(u) { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+  function render() {
+    $("#new").hidden = !mine.length;
+    if (!mine.length) {
+      log.innerHTML = `<div class="hello"><b>Здравствуйте!</b>Опишите проблему или задайте вопрос.<br>Сотрудник университета ответит здесь.
+        <div class="sugg">
+          <button type="button" data-ex="Опять нет интернета в 305 аудитории третьего корпуса, ничего не грузится">Опять нет интернета в 305</button>
+          <button type="button" data-ex="В 305 аудитории третьего корпуса не работает проектор">Не работает проектор</button>
+          <button type="button" data-ex="Как оформить академ?">Как оформить академ?</button>
+        </div></div>`;
+      return;
     }
+    const items = mine.map((m, i) => ({ me: true, i, ...m })).concat(replies.map((r) => ({ me: false, ...r })))
+      .sort((a, b) => a.at - b.at);
+    log.innerHTML = items.map((x) => x.me
+      ? `<div class="m me ${x.state === "fail" ? "fail" : ""}"><span class="b">${esc(x.text)}</span>${
+          x.state === "fail" ? `<span class="t err">Не отправлено · <button type="button" data-retry="${x.i}">повторить</button></span>`
+          : `<span class="t">${hm(x.at)}${x.state === "sending" ? " · отправляется…" : " · ✓"}</span>`}</div>`
+      : `<div class="m them ${seen.has(x.key) ? "" : "new"}"><span class="who">Сотрудник университета</span><span class="b">${esc(x.text)}</span><span class="t">${hm(x.at)}</span></div>`
+    ).join("");
+    replies.forEach((r) => seen.add(r.key));
+    log.scrollTop = log.scrollHeight;
   }
 
-  const CLS = { "Связь": "link", "Повтор после починки": "repeat", "Почему НЕ объединили": "not", "Черновик ответа": "draft" };
-  function show(j) {
-    const a = j.appeal || {};
-    const all = j.steps || [];
-    const steps = all.filter((s) => s.step !== "Время");
-    const t = all.find((s) => s.step === "Время");
-    const dept = all.find((s) => s.step === "Маршрут");
-    out.className = "card result";
-    out.innerHTML = `
-      <div class="ok"><span class="tick" aria-hidden="true">✓</span><div><h2>Обращение <span class="id">${esc(a.id)}</span> принято</h2>
-        <p>Направлено: ${esc(dept ? dept.text.replace(/\s*\(уверенность.*$/, "") : "в отдел")}. Ответ придёт после проверки сотрудником.</p></div></div>
-      <div class="steps-h"><h3>Как система обработала обращение</h3><span class="t">${esc(t ? t.text : "")}</span></div>
-      <ol class="steps">${steps.map((s) => `<li class="${CLS[s.step] || ""}">
-        <span class="k">${esc(s.step)}</span><span class="v">${esc(s.text)}</span>
-        ${s.detail ? `<span class="d ${s.step === "Маскирование" ? "masked" : ""}">${esc(s.detail)}</span>` : ""}</li>`).join("")}</ol>
-      <div class="follow"><a href="../operator/#${encodeURIComponent(a.id || a.gid || "")}">Открыть у оператора</a><a class="line" href="../pulse/">Обзор руководства</a></div>`;
-  }
-
-  $("#f").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    err.textContent = "";
-    const body = { text: text.value.trim(), building: $("#building").value.trim(), room: $("#room").value.trim() };
-    if (!body.text) { err.textContent = "Напишите, что случилось."; text.focus(); return; }
-    send.disabled = true; send.innerHTML = '<span class="spin" aria-hidden="true"></span>Отправляю…';
+  async function deliver(m) {
+    m.state = "sending"; save(); render();
     try {
-      const r = await fetch("/api/appeal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const r = await fetch("/api/appeal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: m.text }) });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error || `ошибка ${r.status}`);
-      show(j); text.value = ""; count(); health();
-    } catch (x) {
-      err.textContent = serverOk ? `Не отправилось: ${x.message}. Попробуйте ещё раз.` : "Сервер не запущен — обращение не отправлено.";
-    } finally {
-      send.disabled = false; send.textContent = "Отправить";
-    }
-  });
+      if (!r.ok) throw new Error(j.error || r.status);
+      m.id = j.appeal.id; m.masked = j.appeal.text; m.state = "sent";
+    } catch (_) { m.state = "fail"; }
+    save(); render();
+  }
 
-  $("#reset").onclick = async () => {
+  function submit() {
+    const t = text.value.trim(); if (!t) return;
+    const m = { text: t, at: Date.now(), state: "sending" };
+    mine.push(m); text.value = ""; grow();
+    deliver(m);
+  }
+
+  /* ответы сотрудника: reply / approve с id обращений студента, не раньше самого сообщения
+     (журнал не чистится при сбросе демо, а номера NEW-… после сброса выдаются заново) */
+  async function poll() {
+    const sent = mine.filter((m) => m.id);
+    if (!sent.length) return;
     try {
-      await fetch("/api/reset", { method: "POST" }); await health();
-      out.className = "card result empty"; out.innerHTML = EMPTY.replace("Здесь появится результат", "Демо-обращения убраны");
-    } catch (e) { err.textContent = "Сервер не запущен."; }
-  };
+      const h = await getJSON("/api/health");
+      const maxN = Math.max(...sent.map((m) => +m.id.replace("NEW-", "") || 0));
+      if (h.added != null && h.added < maxN) { mine = []; replies = []; save(); return render(); } // демо сброшено
+      const acts = (await getJSON("/api/actions")).actions || [];
+      const out = [], keys = new Set();
+      acts.forEach((a) => {
+        if ((a.type !== "reply" && a.type !== "approve") || !a.text) return;
+        const at = new Date(a.at).getTime();
+        const hit = sent.some((m) => (a.appeal_ids || []).includes(m.id) && at >= m.at - 5000);
+        const key = a.at + "|" + a.text;
+        if (hit && !keys.has(key)) { keys.add(key); out.push({ text: a.text, at, key }); }
+      });
+      if (out.length !== replies.length) { replies = out; render(); }
+    } catch (_) {}
+  }
 
-  health(); count();
+  function grow() { text.style.height = "auto"; text.style.height = Math.min(160, text.scrollHeight) + "px"; sendBtn.classList.toggle("on", !!text.value.trim()); }
+  text.addEventListener("input", grow);
+  text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
+  $("#f").addEventListener("submit", (e) => { e.preventDefault(); submit(); });
+  log.addEventListener("click", (e) => {
+    const ex = e.target.closest("[data-ex]"); if (ex) { text.value = ex.dataset.ex; grow(); text.focus(); return; }
+    const rt = e.target.closest("[data-retry]"); if (rt) deliver(mine[+rt.dataset.retry]);
+  });
+  $("#new").onclick = () => { mine = []; replies = []; seen.clear(); save(); render(); text.focus(); };
+
+  render(); grow(); text.focus();
+  poll().then(() => replies.forEach((r) => seen.add(r.key)));
+  setInterval(poll, 3000);
 })();

@@ -68,6 +68,7 @@ class State:
         self.path = Path(path)
         self.base = df if df is not None else load_appeals(self.path)
         self.added = []          # обращения из /api/appeal (для /api/reset)
+        self.steps = {}          # id живого обращения → шаги разбора в момент поступления (экран оператора)
         # с --llm старт только из кэша: незакэшированные обращения на 4B заняли бы десятки минут; кэш готовит T19
         self.recompute(offline_llm=True)
 
@@ -98,6 +99,9 @@ class State:
         self.result = run(df, stage="llm" if self.use_llm else "location", no_llm=not self.use_llm,
                           embedder=self.embedder, llm=llm, log=lambda *a: None)
         self.ui = to_ui(self.result, source=self.path.name)
+        for a in self.ui["appeals"]:
+            if a["id"] in self.steps:
+                a["steps"] = self.steps[a["id"]]
         self.elapsed = round(time.time() - t0, 2)
         self.version += 1
 
@@ -315,11 +319,12 @@ class Handler(SimpleHTTPRequestHandler):
                     g = next(x for x in ui["groups"] if x["gid"] == a["gid"])
                     p = next((x for x in ui["problems"] if x["problem_id"] == a["problem_id"]), None)
                     steps = explain_new(ui, a, g, p, before, row["text"], llm_note, time.time() - t0)
+                    st.steps[row["id"]] = a["steps"] = steps
                     return self.send_json({"appeal": a, "group": g, "problem": p, "steps": steps,
                                            "data_version": st.version, "recompute_sec": st.elapsed})
             if u.path == "/api/reset":
                 with st.lock:
-                    st.added = []
+                    st.added, st.steps = [], {}
                     st.recompute(offline_llm=True)
                 return self.send_json({"ok": True, "data_version": st.version})
             if u.path == "/api/actions":

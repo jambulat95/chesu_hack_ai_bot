@@ -25,6 +25,20 @@
         "8766"
       ],
       "port": 8766
+    },
+    {
+      "name": "unipulse-demo",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "unipulse.server",
+        "--input",
+        "data/appeals_demo.csv",
+        "--llm",
+        "--port",
+        "8767"
+      ],
+      "port": 8767
     }
   ]
 }

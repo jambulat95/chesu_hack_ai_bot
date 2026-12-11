@@ -90,6 +90,25 @@ def build_cards(result: dict, V: np.ndarray, params, extractions=None, llm=None)
         if not a["problem_id"] and a["intent"] == "complaint":
             units[f"single:{a['id']}"] = [k]
 
+    # все инциденты (≥ 2 обращений) — для повтора после починки МЕЖДУ проблемами: ранний всплеск и «опять» через
+    # две недели могут разойтись по разным проблемам только из-за штрафа за разрыв во времени
+    all_incs = []
+    for q in result["problems"]:
+        for inc in q["incidents"]:
+            ks = [pos[i] for i in inc["appeal_ids"]]
+            ds = sorted(d for d in (dates[k] for k in ks) if d)
+            if len(ks) >= 2 and ds:
+                all_incs.append({"problem_id": q["problem_id"], "incident_id": inc["incident_id"], "ks": ks,
+                                 "dep": q["department_id"], "_start": ds[0],
+                                 "start": ds[0].strftime("%Y-%m-%d %H:%M"),
+                                 "_rk": {_place_key(appeals[k]["location"]) for k in ks
+                                         if appeals[k]["location"]["building"]}})
+
+    def at_same_place(x, inc):
+        """та же аудитория; или то же здание, если у нового аудитория не указана"""
+        return bool(x["_rk"] & inc["_rk"] or {b for b, _ in x["_rk"]} & {b for b, _ in inc["_rk"]}
+                    and not any(r for _, r in inc["_rk"]))
+
     tday = np.array([d.timestamp() / 86400 if d else np.nan for d in dates])
     tday = np.where(np.isnan(tday), np.nanmedian(tday), tday)
     dep_of = np.array([a["route"]["department_id"] for a in appeals])
@@ -165,8 +184,7 @@ def build_cards(result: dict, V: np.ndarray, params, extractions=None, llm=None)
         for k, inc in enumerate(units_t):
             if not inc["repeat_markers"] or k == 0:
                 continue
-            same = [x for x in units_t[:k] if not x.get("single") and (x["_rk"] & inc["_rk"]
-                    or {b for b, _ in x["_rk"]} & {b for b, _ in inc["_rk"]} and not any(r for _, r in inc["_rk"]))]
+            same = [x for x in units_t[:k] if not x.get("single") and at_same_place(x, inc)]
             if same:
                 prev = same[-1]
                 gap = (inc["_start"] - prev["_start"]).days if inc["_start"] and prev["_start"] else None
@@ -175,10 +193,35 @@ def build_cards(result: dict, V: np.ndarray, params, extractions=None, llm=None)
                           "repeat_of": prev["incident_id"],
                           "earlier_start": prev["start"], "gap_days": gap, "places": inc["places"],
                           "marker_ids": inc["repeat_markers"],
-                          "reason": f"в {', '.join(inc['places']) or 'том же месте'} снова жалуются "
+                          "reason": f"в {places_label(inc['places']) or 'том же месте'} снова жалуются "
                                     f"(«снова/опять» в {', '.join(inc['repeat_markers'][:3])}), "
                                     f"хотя там уже был инцидент {prev['incident_id']} от {prev['start'][:10]}"
                                     + (f" ({gap} дн. назад)" if gap is not None else "")}
+        if repeat is None:
+            # ранний инцидент в ДРУГОЙ проблеме: тот же отдел, то же место, суть похожа (порог группировки без
+            # штрафа за время — разрыв во времени и есть «после починки»)
+            for inc in sorted(units_t, key=lambda x: x["_start"] or now, reverse=True):
+                if not inc["repeat_markers"] or not inc["_start"]:
+                    continue
+                iks = [pos[i] for i in inc["appeal_ids"]]
+                cands = [x for x in all_incs if x["problem_id"] != p["problem_id"] and x["dep"] == p["department_id"]
+                         and x["_start"] < inc["_start"] and at_same_place(x, inc) and avg_sim(iks, x["ks"]) >= threshold]
+                if not cands:
+                    continue
+                prev = max(cands, key=lambda x: x["_start"])
+                sim = avg_sim(iks, prev["ks"])
+                gap = (inc["_start"] - prev["_start"]).days
+                inc["repeat_of"] = prev["incident_id"]
+                repeat = {"incident_id": inc["incident_id"], "appeal_ids": inc["appeal_ids"],
+                          "repeat_of": prev["incident_id"], "repeat_of_problem": prev["problem_id"],
+                          "earlier_start": prev["start"], "gap_days": gap, "places": inc["places"],
+                          "marker_ids": inc["repeat_markers"],
+                          "reason": f"в {places_label(inc['places']) or 'том же месте'} снова жалуются "
+                                    f"(«снова/опять» в {', '.join(inc['repeat_markers'][:3])}), хотя там уже был "
+                                    f"похожий инцидент {prev['incident_id']} от {prev['start'][:10]} ({gap} дн. назад, "
+                                    f"карточка {prev['problem_id']}, похожесть {sim:.2f}); в одну проблему не сведены "
+                                    f"из-за разрыва во времени"}
+                break
         pr = p.get("precedent") or {}
         history_here = None
         if pr.get("found") and pr.get("location"):

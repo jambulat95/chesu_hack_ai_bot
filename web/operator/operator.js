@@ -1,8 +1,9 @@
-/* Рабочее место отдела UniPulse (макет «Отдел v2», 11.12).
-   Слева — обращения отдела по одному и плашка групп; в центре — переписка со студентом (или вся группа);
-   справа — готовый ответ (шаблон или модель) с регламентом, пунктом положения и прецедентом.
+/* Рабочее место отдела UniPulse (11.12, третий проход — привычный чат).
+   Слева — очередь: группы похожих обращений деревом (заголовок группы, под ним студенты), ниже — отдельные.
+   В центре — переписка и поле ввода внизу; над полем «Кому»: этот студент и похожие из группы, можно отметить нужных.
+   Справа — готовый ответ модели (или шаблон) с основанием и кнопкой «Вставить в ответ».
    Система сама ничего не отправляет: ответ уходит только по кнопке оператора и пишется в журнал /api/actions
-   (reply — одному студенту, approve — всей группе; exclude, reassign — как раньше). */
+   (reply — одному студенту, approve — нескольким из группы; exclude, reassign — как раньше). */
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
@@ -26,8 +27,10 @@
 
   let D = null, live = false, version = null, actions = [];
   let dept = null, tab = "todo", mode = "appeal", cur = null;
-  let editing = false, showCtx = false, allGroups = false, reassignOpen = false, compose = "";
-  const edits = {};
+  let reassignOpen = false;
+  const edits = {};              // черновик в поле ввода по ключу выбора (A:id / G:gid)
+  const openGroups = new Set();  // группы слева, раскрытые полностью
+  let rcpt = new Set();          // кому уйдёт ответ
 
   /* ── данные и журнал ── */
   async function getJSON(u) { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -67,8 +70,7 @@
 
   function deptAppeals() {
     const all = D.appeals.filter((a) => M.ownerA(a) === dept);
-    const rank = (a) => (a.id.startsWith("NEW-") ? 2 : 0) + (M.repeatOf(a) ? 1 : 0);
-    const todo = all.filter((a) => !isDone(a.id)).sort((a, b) => rank(b) - rank(a) || (b.date > a.date ? 1 : -1));
+    const todo = all.filter((a) => !isDone(a.id)).sort((a, b) => (b.id.startsWith("NEW-") - a.id.startsWith("NEW-")) || (b.date > a.date ? 1 : -1));
     const lastAt = (a) => M.answered[a.id].slice(-1)[0].at || "";
     const done = all.filter((a) => isDone(a.id)).sort((a, b) => (lastAt(b) > lastAt(a) ? 1 : -1));
     return { todo, done };
@@ -87,80 +89,112 @@
     D.appeals.forEach((a) => { if (!isDone(a.id)) { const o = M.ownerA(a); counts[o] = (counts[o] || 0) + 1; } });
     $("#dept").innerHTML = D.departments.map((d) => `<option value="${esc(d.id)}" ${d.id === dept ? "selected" : ""}>${esc(d.name)}${counts[d.id] ? ` · ${counts[d.id]}` : ""}</option>`).join("");
   }
+  const cleanPlace = (l) => String(l || "").replace(/^корпус не указан,\s*/i, "").replace(/^место не указано$/, "");
+  const placeOf = (a) => short(cleanPlace(a.location?.label));
+  const fullPlace = (a) => cleanPlace(a.location?.label);
+  const groupPlace = (g) => short(cleanPlace((g.places || []).filter((p) => cleanPlace(p)).slice(-1)[0]));
+  const groupTitle = (g) => { const pl = groupPlace(g); return what(g.title) + (pl ? ` — ${pl}` : ""); };
+  const snippet = (t, n) => { t = plainMasked(t).replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t; };
+  function itemHTML(a, meta, cls) {
+    return `<button class="it ${cls || ""}" data-appeal="${esc(a.id)}" aria-current="${mode === "appeal" && cur === a.id}">
+      <span class="tx"><b>${esc(plainMasked(a.text))}</b><span>${esc(meta)}</span></span></button>`;
+  }
   function renderList() {
     const { todo, done } = deptAppeals();
     $("#n-todo").textContent = todo.length; $("#n-done").textContent = done.length;
     document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
     let html = "";
     if (tab === "todo") {
-      const gs = deptGroups(), shown = allGroups ? gs : gs.slice(0, 3);
-      if (gs.length) html += `<div class="groups"><div class="gh"><b>Группы</b><span>один ответ всем сразу</span></div>
-        ${shown.map(({ g, open }) => {
-          const place = short((g.places || []).filter((p) => p && p !== "место не указано").slice(-1)[0] || "место не указано");
-          return `<button class="grow ${g.repeat_of ? "rep" : ""}" data-group="${esc(g.gid)}" aria-current="${mode === "group" && cur === g.gid}">
-            <span class="cnt">${open.length}</span><span class="tx"><b>${esc(what(g.title))}</b><span>${esc(place)}${g.repeat_of ? " · повтор" : ""}</span></span></button>`;
-        }).join("")}
-        ${gs.length > 3 ? `<button class="all" id="all-groups">${allGroups ? "Свернуть" : `Все группы · ${gs.length}`}</button>` : ""}</div>`;
-      html += `<div class="list-cap">Обращения · ${todo.length}</div>`;
+      const gs = deptGroups(), inGroup = new Set();
+      gs.forEach(({ open }) => open.forEach((id) => inGroup.add(id)));
+      if (gs.length) {
+        html += `<div class="sec">Похожие обращения — можно ответить всем сразу</div>`;
+        html += gs.map(({ g, open }) => {
+          const list = open.map((id) => M.byId.get(id)).sort((x, y) => (y.id.startsWith("NEW-") - x.id.startsWith("NEW-")) || (y.date > x.date ? 1 : -1));
+          const full = openGroups.has(g.gid) || list.length <= 4 || list.some((a) => mode === "appeal" && a.id === cur && list.indexOf(a) >= 3);
+          const shown = full ? list : list.slice(0, 3);
+          const on = (mode === "group" && cur === g.gid) || (mode === "appeal" && open.includes(cur));
+          return `<div class="grp ${on ? "on" : ""}">
+            <button class="gh2" data-group="${esc(g.gid)}" aria-current="${mode === "group" && cur === g.gid}" title="Открыть всю группу">
+              <span class="cnt">${open.length}</span><span class="tx"><b>${esc(groupTitle(g))}</b><span>${esc(students(open.length))} пишут об одном</span></span></button>
+            <div class="mem">${shown.map((a) => itemHTML(a, when(a.date), a.id.startsWith("NEW-") ? "fresh" : "")).join("")}
+              ${list.length > shown.length ? `<button class="more" data-more="${esc(g.gid)}">ещё ${list.length - shown.length}</button>` : ""}</div>
+          </div>`;
+        }).join("");
+      }
+      const singles = todo.filter((a) => !inGroup.has(a.id));
+      if (singles.length) {
+        if (gs.length) html += `<div class="sec">Отдельные обращения</div>`;
+        html += singles.map((a) => itemHTML(a, [placeOf(a), when(a.date)].filter(Boolean).join(" · "), a.id.startsWith("NEW-") ? "fresh" : "")).join("");
+      }
+      if (!todo.length) html = `<div class="empty-list">Все обращения отвечены. Новые появятся здесь сами.</div>`;
+    } else {
+      html = done.length ? done.map((a) => itemHTML(a, `отвечено ${sentAt(M.answered[a.id].slice(-1)[0].at)}`)).join("")
+        : `<div class="empty-list">Пока никому не ответили.</div>`;
     }
-    const items = tab === "todo" ? todo : done;
-    html += items.length ? `<div class="items">${items.map((a) => {
-      const g = M.groupOf(a);
-      const dot = tab === "done" ? "done" : a.id.startsWith("NEW-") ? "new" : M.repeatOf(a) ? "hot" : "";
-      const meta = tab === "done"
-        ? `отвечено ${sentAt(M.answered[a.id].slice(-1)[0].at)} · ${a.id}`
-        : `${a.id} · ${short(a.location?.label && a.location.label !== "место не указано" ? a.location.label : "место не указано")} · ${when(a.date)}${g ? ` · в группе ${M.members(g).length}` : ""}`;
-      return `<button class="it" data-appeal="${esc(a.id)}" aria-current="${mode === "appeal" && cur === a.id}"><span class="dot ${dot}"></span>
-        <span class="tx"><b>${esc(plainMasked(a.text))}</b><span>${esc(meta)}</span></span></button>`;
-    }).join("")}</div>` : `<div class="empty-list">${tab === "todo" ? "Все обращения отдела отвечены. Новые появятся здесь сами." : "Пока никому не ответили."}</div>`;
     $("#list").innerHTML = html;
   }
 
-  /* ── центр ── */
+  /* ── центр: только чтение ── */
   function basisOf(g) {
     if (!g) return "";
     const out = [];
-    (g.kb || []).filter((k) => k.cited).forEach((k) => out.push(`<details><summary><span class="id">п. ${esc(k.num)}</span><b>${esc(k.title)}</b></summary><p>${esc(k.text)}</p></details>`));
-    if (g.regulation) out.push(`<details><summary><span class="id">${esc(g.regulation.id)}</span><b>${esc(g.regulation.title)}</b> · ${esc(g.regulation.sla)}</summary><p>${esc(g.regulation.text)}</p></details>`);
-    if (g.precedent) out.push(`<details><summary><span class="id">${esc(g.precedent.id)}</span><b>${esc(g.precedent.title)}</b> · решён за ${esc(g.precedent.days)} дн.</summary><p>${esc(g.precedent.location ? g.precedent.location + ": " : "")}${esc(g.precedent.resolution)} (закрыт ${esc(g.precedent.closed)})</p></details>`);
-    return out.length ? `<div class="basis"><h4>На чём основан ответ</h4>${out.join("")}</div>` : "";
+    (g.kb || []).filter((k) => k.cited).forEach((k) => out.push(`<li><b>п. ${esc(k.num)} ${esc(k.title)}</b>${k.doc ? `<span>${esc(k.doc)}</span>` : ""}</li>`));
+    if (g.regulation) out.push(`<li><b>${esc(g.regulation.title)} — ${esc(g.regulation.sla)}</b><span>${esc(g.regulation.text)}</span></li>`);
+    if (g.precedent) out.push(`<li><b>Похожий случай: ${esc(g.precedent.title)}</b><span>${esc(g.precedent.location ? g.precedent.location + ": " : "")}${esc(g.precedent.resolution)}, решён за ${esc(g.precedent.days)} дн.</span></li>`);
+    return out.length ? `<details class="basis"><summary>На чём основан ответ</summary><ul>${out.join("")}</ul></details>` : "";
   }
   const deptName = (id) => D.departments.find((d) => d.id === id)?.name || id;
-  function reassignHTML() {
-    return reassignOpen
-      ? `<span class="reassign"><select id="to" aria-label="Передать в отдел">${D.departments.filter((d) => d.id !== dept).map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select><button class="chip-btn dark" id="move">Передать</button><button class="chip-btn" id="cancel">Отмена</button></span>`
-      : `<button class="chip-btn" id="notours">Не наш отдел</button>`;
+  function replyBubbles(list) {
+    return (list || []).map((r) => `<div class="msg me"><span class="who">Вы · ${esc(sentAt(r.at))}${r.n > 1 ? ` · ${esc(toStudents(r.n))}` : ""}</span><span class="bub">${esc(r.text)}</span></div>`).join("");
   }
-  function replyBubbles(list, label) {
-    return (list || []).map((r) => `<div class="msg me ${r.group ? "group" : ""}"><span class="who">Вы · ${esc(sentAt(r.at))}${r.group && label ? ` · ${label}` : ""}</span><span class="bub">${esc(r.text)}</span></div>`).join("");
+  const repeatLine = (rp) => {
+    if (!rp) return "";
+    const d = parse(rp.start), day = isNaN(d) ? "" : ` ${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
+    return `<span class="sys">Повторная жалоба: здесь уже чинили${day}${rp.gap_days != null ? `, ${rp.gap_days} дн. назад` : ""}.</span>`;
+  };
+  const noteText = (n) => {
+    n = String(n || "");
+    if (/^Группа /.test(n)) return "";
+    if (/^Без LLM: подставлен ближайший пункт/.test(n)) return "Проверьте, что пункт положения отвечает на вопрос.";
+    return n.replace(/^Без LLM:\s*/, "");
+  };
+  /* живое обращение: что сделала система в момент поступления (шаги из POST /api/appeal) */
+  function stepsHTML(a) {
+    const S = (a.steps || []).filter((x) => x.step !== "Черновик ответа");
+    if (!S.length) return "";
+    return `<details class="basis steps" open><summary>Как система разобрала обращение</summary><ul>${S.map((x) =>
+      `<li><b>${esc(x.step)}</b><span>${masked(x.text)}</span>${x.detail && x.step !== "Связь" ? `<span class="det">${masked(x.detail)}</span>` : ""}</li>`).join("")}</ul></details>`;
+  }
+  const KIND = { complaint: "Жалоба", question: "Вопрос", request: "Просьба" };
+  const key = () => (mode === "group" ? "G:" : "A:") + cur;
+
+  /* кто может получить ответ: в группе — все её студенты; у одиночного — он сам */
+  function candidates() {
+    if (mode === "group") { const g = M.gById.get(cur); return g ? M.members(g) : []; }
+    const a = cur && M.byId.get(cur); if (!a) return [];
+    const grp = M.groupOf(a);
+    return grp ? [a.id, ...M.members(grp).filter((id) => id !== a.id && !isDone(id))] : [a.id];
+  }
+  function defaultRcpt() {
+    if (mode === "group") return new Set(candidates().filter((id) => !isDone(id)));
+    return new Set(cur ? [cur] : []);
   }
 
   function renderChat() {
     const el = $("#chat");
     if (mode === "group") return renderGroupChat(el);
     const a = cur && M.byId.get(cur);
-    if (!a) { el.innerHTML = `<div class="blank"><b>Выберите обращение</b>Слева — обращения отдела по одному. Группы похожих обращений — в плашке сверху: им можно ответить сразу всем.</div>`; return; }
-    const g = M.groupOf(a), others = g ? M.members(g).filter((id) => id !== a.id) : [];
-    const openOthers = others.filter((id) => !isDone(id));
-    const place = a.location?.label || "место не указано";
-    const r = a.route || {}, rp = M.repeatOf(a);
-    const prob = !g && a.problem_id ? M.pById.get(a.problem_id) : null;
+    if (!a) { el.innerHTML = `<div class="blank"><b>Выберите обращение слева</b>Здесь будет переписка со студентом.</div>`; return; }
+    const pl = fullPlace(a);
     el.innerHTML = `
-      <div class="chat-h"><div class="tt"><b>${esc(g ? what(g.title) : plainMasked(a.text).slice(0, 70) + (a.text.length > 70 ? "…" : ""))}</b>
-        <span class="${rp && !isDone(a.id) ? "hot" : ""}">${rp ? "Повтор · " : ""}${esc(INTENT[a.intent] || "")} · ${esc(place)} · ${esc(when(a.date))}</span></div>
-        <div class="acts">${isDone(a.id) ? "" : reassignHTML()}</div></div>
+      <div class="chat-h"><b>${esc(KIND[a.intent] || "Обращение")}${pl ? ` — ${esc(pl)}` : ""}</b></div>
       <div class="chat" id="chatbox">
-        ${g ? `<div class="ctx"><div class="row"><span>${others.length === 1 ? "Ещё 1 студент пишет" : `Ещё ${students(others.length)} пишут`} о том же <span class="hint">· группа ${esc(g.gid)}</span></span>
-            <span style="display:flex;gap:10px;align-items:center"><button class="tog" id="tog">${showCtx ? "Скрыть" : "Показать"}</button>${openOthers.length ? `<button class="chip-btn dark" data-group="${esc(g.gid)}">Ответить всем ${openOthers.length + (isDone(a.id) ? 0 : 1)}</button>` : ""}</span></div>
-          ${showCtx ? `<div class="body">${others.map((id) => { const o = M.byId.get(id); return `<div class="q"><span class="id">${esc(id)}</span><span>${masked(o.text)}${isDone(id) ? ' <span class="muted">· отвечено</span>' : ""}</span></div>`; }).join("")}</div>` : ""}</div>` : ""}
-        ${prob ? `<div class="ctx"><div class="row"><span>Относится к известной проблеме «${esc(what(prob.label || prob.title))}» <span class="hint">· ${esc(prob.problem_id)}, ${prob.size} ${plural(prob.size, "обращение", "обращения", "обращений")}</span></span><a class="chip-btn" href="../pulse/#p=30&open=${encodeURIComponent(prob.problem_id)}">Карточка проблемы</a></div></div>` : ""}
-        ${rp ? `<div class="ctx rep"><div class="row"><span><b>Повтор после починки.</b> ${esc(rp.reason)}</span></div></div>` : ""}
-        <div class="msg ${a.id.startsWith("NEW-") ? "new" : ""}"><span class="who">Студент · ${esc(when(a.date))} · <span class="id">${esc(a.id)}</span></span><span class="bub">${masked(a.text)}</span></div>
-        <span class="sys">Система: ${esc(INTENT[a.intent] || "")} → ${esc(deptName(r.department_id || "UNKNOWN"))}${r.confidence != null ? ` (${Math.round(r.confidence * 100)}%)` : ""} · ${esc(place)}. Персональные данные скрыты.</span>
-        ${replyBubbles(M.answered[a.id], "ответ всей группе")}
-      </div>
-      <div class="compose"><div class="box"><textarea id="compose" rows="1" placeholder="Написать студенту своими словами">${esc(compose)}</textarea><button class="send ${compose.trim() ? "on" : ""}" id="send-own" aria-label="Отправить">↑</button></div>
-        <div class="note">Enter — отправить, Shift+Enter — новая строка. Готовый ответ — справа.</div></div>`;
+        <div class="msg"><span class="who">Студент · ${esc(when(a.date))}</span><span class="bub">${masked(a.text)}</span></div>
+        ${stepsHTML(a)}
+        ${repeatLine(M.repeatOf(a))}
+        ${replyBubbles((M.answered[a.id] || []).map((r) => Object.assign({}, r, { n: r.n })))}
+      </div>`;
     const box = $("#chatbox"); box.scrollTop = box.scrollHeight;
   }
 
@@ -168,147 +202,149 @@
     const g = M.gById.get(cur);
     if (!g) { mode = "appeal"; cur = null; return renderChat(); }
     const ids = M.members(g).sort((x, y) => (M.byId.get(x).date > M.byId.get(y).date ? 1 : -1));
-    const places = [...new Set(ids.map((id) => M.byId.get(id).location?.label).filter((x) => x && x !== "место не указано"))];
-    const dates = ids.map((id) => M.byId.get(id).date).sort();
-    const groupReplies = [];
-    ids.forEach((id) => (M.answered[id] || []).filter((r) => r.group === g.gid).forEach((r) => { if (!groupReplies.some((x) => x.at === r.at)) groupReplies.push(r); }));
+    const places = [...new Set(ids.map((id) => fullPlace(M.byId.get(id))).filter(Boolean))];
+    const ds = ids.map((id) => M.byId.get(id).date).sort();
+    const day = (x) => { const d = parse(x); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`; };
+    const span = day(ds[0]) === day(ds[ds.length - 1]) ? day(ds[0]) : `с ${day(ds[0])} по ${day(ds[ds.length - 1])}`;
+    const whyText = `Все пишут об одном${places.length === 1 ? `, в одном месте (${places[0]})` : places.length ? ` (${places.slice(0, 3).join(", ")})` : ""}, ${span}.`;
+    const replies = [];
+    ids.forEach((id) => (M.answered[id] || []).forEach((r) => {
+      const same = replies.find((x) => x.at === r.at && x.text === r.text);
+      same ? same.n++ : replies.push(Object.assign({}, r, { n: 1 }));
+    }));
+    replies.sort((x, y) => (x.at > y.at ? 1 : -1));
     el.innerHTML = `
-      <div class="chat-h"><div class="tt"><b>${esc(what(g.title))}</b>
-        <span class="${g.repeat_of ? "hot" : ""}">${g.repeat_of ? "Повтор · " : ""}${students(ids.length)} · ${esc(places.slice(0, 3).join(", ") || "место не указано")} · ${esc(when(dates[0]))}${dates.length > 1 ? ` — ${esc(when(dates[dates.length - 1]))}` : ""}</span></div>
-        <div class="acts">${ids.some((id) => !isDone(id)) ? reassignHTML() : ""}</div></div>
+      <div class="chat-h"><b>${esc(groupTitle(g))}</b><span>${esc(students(ids.length))} · ${esc(whyText)}</span></div>
       <div class="chat" id="chatbox">
-        ${(g.why_merged || []).length ? `<div class="ctx"><div class="row"><span>Почему система считает их одной группой</span><button class="tog" id="tog">${showCtx ? "Скрыть" : "Показать"}</button></div>
-          ${showCtx ? `<div class="body"><ul>${g.why_merged.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}</div>` : ""}
-        ${g.repeat_of ? `<div class="ctx rep"><div class="row"><span><b>Повтор после починки.</b> ${esc(g.repeat_of.reason)}</span></div></div>` : ""}
-        ${ids.map((id) => { const a = M.byId.get(id); return `<div class="msg ${id.startsWith("NEW-") ? "new" : ""}"><span class="who"><span class="id">${esc(id)}</span> · ${esc(when(a.date))}${a.location?.label && a.location.label !== "место не указано" ? ` · ${esc(short(a.location.label))}` : ""}
-          ${isDone(id) ? '<span class="ok">✓ отвечено</span>' : ids.length > 2 ? `<button class="x" data-exclude="${esc(id)}">убрать из группы</button>` : ""}<button class="x" data-appeal="${esc(id)}">открыть</button></span>
+        ${ids.map((id) => { const a = M.byId.get(id); return `<div class="msg ${rcpt.has(id) ? "" : "off"}"><span class="who"><button type="button" class="chip mini" data-rc="${esc(id)}" aria-pressed="${rcpt.has(id)}"><span>${rcpt.has(id) ? "получит ответ" : "не получит"}</span></button>Студент · ${esc(when(a.date))}${isDone(id) ? " · уже отвечено" : ""}
+          ${!isDone(id) && ids.length > 2 ? `<button class="lnk x" data-exclude="${esc(id)}">убрать из группы</button>` : ""}</span>
           <span class="bub">${masked(a.text)}</span></div>`; }).join("")}
-        <span class="sys">Общий ответ готовится один раз — справа. Если чьё-то обращение не про это, уберите его из группы: оно станет отдельным.</span>
-        ${replyBubbles(groupReplies.map((r) => Object.assign({}, r, { group: g.gid })), "всей группе")}
+        ${repeatLine(g.repeat_of)}
+        ${replyBubbles(replies)}
       </div>`;
     const box = $("#chatbox"); box.scrollTop = box.scrollHeight;
   }
 
-  /* ── справа: ответ ── */
-  function renderAnswer() {
-    const el = $("#ans");
-    const fine = `<p class="fine">Система сама ничего не отправляет: ответ уходит, только когда вы нажмёте «Отправить».</p>`;
+  /* поле ввода и «Кому» */
+  function renderRcpt() {
+    const el = $("#rcpt"), c = candidates();
+    $("#compose").hidden = !c.length;
+    if (!c.length) { el.innerHTML = ""; return; }
+    const chip = (attr, label, on, fixed) => `<button type="button" class="chip ${fixed ? "fixed" : ""}" ${attr} aria-pressed="${on}"><span>${esc(label)}</span></button>`;
     if (mode === "group") {
-      const g = M.gById.get(cur); if (!g) { el.innerHTML = ""; return; }
-      const ids = M.members(g), open = ids.filter((id) => !isDone(id));
-      const key = "G:" + g.gid, text = edits[key] ?? g.draft ?? "";
-      if (!open.length) {
-        el.innerHTML = `<div class="ans-h"><b>Ответ</b><span class="st sent"><i></i>отправлен</span></div><div class="ans-body"><p class="sent-note">✓ Все ${students(ids.length)} группы получили ответ.</p></div>${fine}`;
-        return;
-      }
-      el.innerHTML = `<div class="ans-h"><b>Ответ всем</b><span class="st"><i></i>${g.draft_source === "llm" ? "черновик модели" : "черновик по шаблону"}</span></div>
-        <div class="ans-body">
-          <span class="who-for">Получат <b>${toStudents(open.length)}</b>${open.length < ids.length ? ` · ${ids.length - open.length} уже отвечено` : ""}</span>
-          ${editing ? `<textarea class="ans-edit" id="edit">${esc(text)}</textarea>` : `<div class="ans-text">${esc(text)}</div>`}
-          ${g.operator_note || (g.checklist || []).length ? `<div class="ans-note">${esc(g.operator_note || "")}${(g.checklist || []).length ? `<ul>${g.checklist.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-          ${basisOf(g)}
-        </div>
-        <div class="ans-acts"><button class="btn-o" id="edit-toggle">${editing ? "Готово" : "Изменить"}</button><button class="btn-main" id="send-draft">Отправить всем ${open.length} <kbd>⌘↵</kbd></button></div>${fine}`;
+      const n = c.filter((id) => rcpt.has(id)).length, all = n === c.length;
+      el.innerHTML = `<span class="lbl">Кому: ${n ? `${n} из ${students(c.length)}` : "никого не выбрали"} — отметьте галочкой в переписке</span>
+        <button type="button" class="lnk" id="rc-all">${all ? "снять всех" : "выбрать всех"}</button>`;
       return;
     }
-    const a = cur && M.byId.get(cur);
-    if (!a) { el.innerHTML = `<div class="ans-h"><b>Ответ</b><span class="st none"><i></i>нет обращения</span></div><div class="blank" style="padding:0">Выберите обращение — здесь появится готовый ответ с источниками.</div>`; return; }
-    const g = M.gById.get(a.gid), grp = M.groupOf(a);
-    const done = M.answered[a.id];
-    if (done && !editing) {
-      el.innerHTML = `<div class="ans-h"><b>Ответ</b><span class="st sent"><i></i>отправлен</span></div>
-        <div class="ans-body"><div class="ans-text">${esc(done.slice(-1)[0].text)}</div><p class="sent-note">✓ Отправлено ${esc(sentAt(done.slice(-1)[0].at))}${done.slice(-1)[0].group ? " · вместе с группой" : ""}</p>${basisOf(g)}</div>${fine}`;
-      return;
-    }
-    const key = "A:" + a.id, text = edits[key] ?? a.draft?.text ?? "";
-    const openOthers = grp ? M.members(grp).filter((id) => id !== a.id && !isDone(id)) : [];
-    const src = a.draft?.source === "llm" ? "черновик модели" : "черновик по шаблону";
-    const note = a.draft?.operator_note || g?.operator_note || "";
-    const checklist = a.draft?.checklist?.length ? a.draft.checklist : g?.checklist || [];
-    el.innerHTML = `<div class="ans-h"><b>Ответ</b><span class="st"><i></i>${src}</span></div>
+    const others = c.filter((id) => id !== cur), withOthers = others.length && others.every((id) => rcpt.has(id));
+    el.innerHTML = `<span class="lbl">Кому:</span>${chip("", "этому студенту", true, true)}
+      ${others.length ? chip('id="rc-all"', `ещё ${toStudents(others.length)} с той же проблемой`, withOthers) +
+        `<button type="button" class="lnk" data-group="${esc(M.groupOf(M.byId.get(cur)).gid)}">выбрать по одному</button>` : ""}`;
+  }
+  function syncCompose() {
+    const ta = $("#edit"); ta.value = edits[key()] || ""; grow(ta);
+    $("#send").disabled = false;
+  }
+  function grow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, window.innerHeight * 0.38) + "px"; }
+
+  /* ── справа: ответ модели ── */
+  function reassignHTML() {
+    return reassignOpen
+      ? `<div class="reassign"><select id="to" aria-label="Передать в отдел">${D.departments.filter((d) => d.id !== dept).map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select>
+          <button class="btn-o" id="move">Передать</button><button class="lnk" id="cancel">Отмена</button></div>`
+      : `<button class="lnk quiet" id="notours">Не наш отдел — передать</button>`;
+  }
+  function modelDraft() {
+    if (mode === "group") { const g = M.gById.get(cur); return g && { text: g.draft || "", src: g.draft_source, note: g.operator_note || "", checklist: g.checklist || [], g }; }
+    const a = cur && M.byId.get(cur); if (!a) return null;
+    const g = M.gById.get(a.gid);
+    return { text: a.draft?.text || "", src: a.draft?.source, note: a.draft?.operator_note || g?.operator_note || "",
+      checklist: a.draft?.checklist?.length ? a.draft.checklist : g?.checklist || [], g };
+  }
+  function renderAnswer() {
+    const el = $("#ans"), d = modelDraft();
+    if (!d) { el.innerHTML = `<div class="ans-h"><b>Ответ модели</b></div>`; return; }
+    const note = noteText(d.note);
+    el.innerHTML = `<div class="ans-h"><b>Ответ модели</b><span>${d.src === "llm" ? "Написан моделью по регламенту и положениям" : "Собран по регламенту и положениям"} — проверьте перед отправкой</span></div>
       <div class="ans-body">
-        <span class="who-for">Студенту <b class="id">${esc(a.id)}</b></span>
-        ${openOthers.length ? `<button class="also" data-group="${esc(grp.gid)}"><span>Такой же ответ ждут ещё ${toStudents(openOthers.length).replace("студенту", "студент").replace("студентам", plural(openOthers.length, "студент", "студента", "студентов"))}</span><b>Ответить всем →</b></button>` : ""}
-        ${editing ? `<textarea class="ans-edit" id="edit">${esc(text)}</textarea>` : `<div class="ans-text">${esc(text)}</div>`}
-        ${note || checklist.length ? `<div class="ans-note">${esc(note)}${checklist.length ? `<ul>${checklist.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-        ${basisOf(g)}
+        ${d.text ? `<div class="ans-text">${esc(d.text)}</div><button class="btn-o wide" id="insert">Вставить в ответ</button>` : `<p class="ans-note">Модель не подготовила ответ — напишите сами.</p>`}
+        ${note || d.checklist.length ? `<div class="ans-note">${esc(note)}${d.checklist.length ? `<ul>${d.checklist.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>` : ""}
+        ${basisOf(d.g)}
       </div>
-      <div class="ans-acts"><button class="btn-o" id="edit-toggle">${editing ? "Готово" : "Изменить"}</button><button class="btn-main" id="send-draft">Отправить студенту <kbd>⌘↵</kbd></button></div>${fine}`;
+      <div class="ans-foot">${reassignHTML()}</div>`;
   }
 
   function sideStatus() {
     const s = $("#src");
-    s.className = "src" + (live ? " on" : "");
-    s.lastElementChild.textContent = live ? "данные сервера" : "демо-файл: действия не сохраняются";
+    s.hidden = live;
+    s.lastElementChild.textContent = "демо-файл: ответы не сохраняются";
   }
-  function render() { M = derive(); renderDepts(); renderList(); renderChat(); renderAnswer(); sideStatus(); }
+  function render() { M = derive(); renderDepts(); renderList(); renderChat(); renderRcpt(); syncCompose(); renderAnswer(); sideStatus(); }
 
   /* ── действия ── */
-  function selectAppeal(id) { mode = "appeal"; cur = id; editing = false; showCtx = false; reassignOpen = false; compose = ""; history.replaceState(null, "", "#" + encodeURIComponent(id)); render(); document.querySelector(`[data-appeal="${CSS.escape(id)}"].it`)?.scrollIntoView({ block: "nearest" }); }
-  function selectGroup(gid) { mode = "group"; cur = gid; editing = false; showCtx = false; reassignOpen = false; tab = "todo"; history.replaceState(null, "", "#" + encodeURIComponent(gid)); render(); }
+  function select(m, id) {
+    mode = m; cur = id; reassignOpen = false; M = derive(); rcpt = defaultRcpt();
+    if (id) history.replaceState(null, "", "#" + encodeURIComponent(id));
+    render();
+    if (m === "appeal") document.querySelector(`.it[data-appeal="${CSS.escape(id || "")}"][aria-current="true"]`)?.scrollIntoView({ block: "nearest" });
+  }
+  const selectAppeal = (id) => select("appeal", id);
+  const selectGroup = (gid) => { tab = "todo"; select("group", gid); };
   function nextAppeal(skip) {
     const { todo } = deptAppeals();
     return todo.find((a) => a.id !== skip)?.id || null;
   }
   async function sendDraft() {
-    const ta = $("#edit"); if (ta) edits[(mode === "group" ? "G:" : "A:") + cur] = ta.value;
-    if (mode === "group") {
-      const g = M.gById.get(cur); if (!g) return;
-      const open = M.members(g).filter((id) => !isDone(id)); if (!open.length) return;
-      const text = (edits["G:" + g.gid] ?? g.draft ?? "").trim(); if (!text) return toast("Пустой ответ не отправить");
-      await post({ type: "approve", target: g.gid, appeal_ids: open, text, department_id: dept });
-      delete edits["G:" + g.gid]; editing = false;
-      toast(`Отправлено ${toStudents(open.length)}`);
-      render();
-      return;
+    const ta = $("#edit"), text = ta.value.trim();
+    if (!text) return toast("Напишите ответ или вставьте ответ модели");
+    const ids = candidates().filter((id) => rcpt.has(id));
+    if (!ids.length) return toast("Отметьте, кому отправить");
+    if (ids.length === 1) await post({ type: "reply", target: ids[0], appeal_ids: ids, text, department_id: dept });
+    else {
+      const gid = mode === "group" ? cur : M.groupOf(M.byId.get(cur))?.gid || cur;
+      await post({ type: "approve", target: gid, appeal_ids: ids, text, department_id: dept });
     }
-    const a = M.byId.get(cur); if (!a || isDone(a.id)) return;
-    const text = (edits["A:" + a.id] ?? a.draft?.text ?? "").trim(); if (!text) return toast("Пустой ответ не отправить");
-    await post({ type: "reply", target: a.id, appeal_ids: [a.id], text, department_id: dept });
-    delete edits["A:" + a.id]; editing = false;
-    toast("Ответ отправлен студенту");
-    M = derive();
-    const nx = nextAppeal(a.id);
-    nx ? selectAppeal(nx) : render();
-  }
-  async function sendOwn() {
-    const text = compose.trim(); if (!text || mode !== "appeal") return;
-    await post({ type: "reply", target: cur, appeal_ids: [cur], text, department_id: dept, own: true });
-    compose = ""; toast("Сообщение отправлено"); render();
+    delete edits[key()];
+    toast(ids.length === 1 ? "Ответ отправлен студенту" : `Отправлено ${toStudents(ids.length)} — каждому отдельно`);
+    M = derive(); rcpt = defaultRcpt();
+    if (mode === "group" && !rcpt.size) rcpt = new Set();
+    render();
   }
   async function reassign(to) {
     const ids = mode === "group" ? M.members(M.gById.get(cur)) : [cur];
     await post({ type: "reassign", target: cur, appeal_ids: ids, from: dept, to });
     toast(`Передано: ${deptName(to)}`);
-    mode = "appeal"; cur = null; reassignOpen = false; M = derive();
-    cur = nextAppeal(null); render();
+    M = derive(); select("appeal", nextAppeal(null));
   }
 
   document.addEventListener("click", (e) => {
     const t = e.target;
-    const tb = t.closest("[data-tab]"); if (tb) { tab = tb.dataset.tab; const { todo, done } = deptAppeals(); mode = "appeal"; cur = (tab === "todo" ? todo : done)[0]?.id || null; editing = false; return render(); }
+    const tb = t.closest("[data-tab]"); if (tb) { tab = tb.dataset.tab; const { todo, done } = deptAppeals(); return select("appeal", (tab === "todo" ? todo : done)[0]?.id || null); }
+    const mo = t.closest("[data-more]"); if (mo) { openGroups.add(mo.dataset.more); return renderList(); }
     const gr = t.closest("[data-group]"); if (gr) return selectGroup(gr.dataset.group);
     const ex = t.closest("[data-exclude]");
-    if (ex) { post({ type: "exclude", target: cur, appeal_ids: [ex.dataset.exclude] }).then(() => { toast(`${ex.dataset.exclude} убрано из группы — станет отдельным обращением`); render(); }); return; }
+    if (ex) { post({ type: "exclude", target: cur, appeal_ids: [ex.dataset.exclude] }).then(() => { rcpt.delete(ex.dataset.exclude); toast("Убрано из группы — станет отдельным обращением"); render(); }); return; }
     const ap = t.closest("[data-appeal]"); if (ap) return selectAppeal(ap.dataset.appeal);
-    if (t.closest("#all-groups")) { allGroups = !allGroups; return renderList(); }
-    if (t.closest("#tog")) { showCtx = !showCtx; return renderChat(); }
-    if (t.closest("#edit-toggle")) { const ta = $("#edit"); if (ta) edits[(mode === "group" ? "G:" : "A:") + cur] = ta.value; editing = !editing; renderAnswer(); if (editing) { const n = $("#edit"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } return; }
-    if (t.closest("#send-draft")) return sendDraft();
-    if (t.closest("#send-own")) return sendOwn();
-    if (t.closest("#notours")) { reassignOpen = true; renderChat(); $("#to")?.focus(); return; }
-    if (t.closest("#cancel")) { reassignOpen = false; return renderChat(); }
+    const rc = t.closest("[data-rc]");
+    if (rc) { const id = rc.dataset.rc; rcpt.has(id) ? rcpt.delete(id) : rcpt.add(id); renderRcpt(); if (mode === "group") renderChat(); return; }
+    if (t.closest("#rc-all")) {
+      const c = candidates();
+      rcpt = c.every((id) => rcpt.has(id)) ? new Set(mode === "appeal" ? [cur] : []) : new Set(c);
+      renderRcpt(); if (mode === "group") renderChat(); return;
+    }
+    if (t.closest("#insert")) { const d = modelDraft(), ta = $("#edit"); ta.value = d.text; edits[key()] = d.text; grow(ta); ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; return; }
+    if (t.closest("#notours")) { reassignOpen = true; renderAnswer(); $("#to")?.focus(); return; }
+    if (t.closest("#cancel")) { reassignOpen = false; return renderAnswer(); }
     if (t.closest("#move")) return reassign($("#to").value);
   });
+  $("#compose").addEventListener("submit", (e) => { e.preventDefault(); sendDraft(); });
   document.addEventListener("input", (e) => {
-    if (e.target.id === "compose") { compose = e.target.value; e.target.nextElementSibling.classList.toggle("on", !!compose.trim()); e.target.style.height = "auto"; e.target.style.height = Math.min(140, e.target.scrollHeight) + "px"; }
-    if (e.target.id === "edit") edits[(mode === "group" ? "G:" : "A:") + cur] = e.target.value;
+    if (e.target.id === "edit") { edits[key()] = e.target.value; grow(e.target); }
   });
-  $("#dept").addEventListener("change", (e) => { dept = e.target.value; tab = "todo"; mode = "appeal"; M = derive(); cur = deptAppeals().todo[0]?.id || null; editing = false; render(); });
+  $("#dept").addEventListener("change", (e) => { dept = e.target.value; tab = "todo"; M = derive(); select("appeal", deptAppeals().todo[0]?.id || null); });
   document.addEventListener("keydown", (e) => {
-    if (e.target.id === "compose" && e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return sendOwn(); }
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); return sendDraft(); }
-    if (e.key === "Escape" && editing) { editing = false; return renderAnswer(); }
+    if (e.target.id === "edit" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); return sendDraft(); }
     if (/TEXTAREA|INPUT|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "j" || e.key === "о" || e.key === "k" || e.key === "л") {
       e.preventDefault();
@@ -325,8 +361,9 @@
       const h = await getJSON("/api/health");
       if (h.version !== version) {
         D = await getJSON("/api/data"); version = D.data_version; actions = (await getJSON("/api/actions")).actions || [];
-        const busy = document.activeElement && /compose|edit/.test(document.activeElement.id);
-        if (busy) { M = derive(); renderDepts(); renderList(); } else render();
+        const busy = document.activeElement && document.activeElement.id === "edit";
+        M = derive();
+        if (busy) { renderDepts(); renderList(); } else render();
       }
     } catch (_) {}
   }
@@ -345,7 +382,7 @@
       dept = M.ownerG(g0);
       if (M.members(g0).length > 1) { mode = "group"; cur = g0.gid; } else { mode = "appeal"; cur = g0.appeal_ids[0]; }
     } else { dept = "IT"; cur = deptAppeals().todo[0]?.id || null; }
-    render();
+    select(mode, cur);
     setInterval(poll, 4000);
   })();
 })();

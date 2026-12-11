@@ -224,10 +224,12 @@ def extract(text: str, building_field: str = "", room_field: str = "") -> Locati
 
 
 def strip_location(text: str, loc: Location) -> str:
-    """Вырезает найденные фразы о месте (и висящий предлог «в»), чтобы эмбеддинг не цеплялся за номер."""
-    t = text
-    for a, b, keep in sorted(loc.spans, key=lambda s: -s[0]):
-        pre = t[:a]
+    """Вырезает найденные фразы о месте (и висящий предлог «в»), чтобы эмбеддинг не цеплялся за номер.
+    Интервалы считаются по исходному тексту и сливаются: «В 305 аудитории корпуса 3» — два куска, и висящая
+    «аудитории» второго перекрывает первый (иначе смещения уезжали и резалось чужое слово: «не р|аботает»)."""
+    cuts = []
+    for a, b, keep in loc.spans:
+        pre = text[:a]
         if keep.lower().startswith(("в ", "во ")):
             pre = re.sub(r"(?i)(?:\bв(?:о)?)\s*$", "", pre)  # «в столовой корпуса 1» → «в столовой»
         elif not keep:
@@ -235,7 +237,20 @@ def strip_location(text: str, loc: Location) -> str:
             # и сближал любые тексты с этим хвостом (T17: проектор ↔ сеть в 305)
             pre = re.sub(r"(?i)(?:\b(?:ауд|каб|кб)\w*\.?|\bаудитори\w*|\bкабинет\w*)\s*№?\s*$", "", pre)
             pre = re.sub(r"(?i)(?:\bв(?:о)?|\bу|\bна)\s*$", "", pre)
-        t = pre + " " + keep + " " + t[b:]
+        cuts.append([len(pre), b, keep])
+    cuts.sort()
+    merged = []
+    for a, b, keep in cuts:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+            merged[-1][2] = merged[-1][2] or keep
+        else:
+            merged.append([a, b, keep])
+    t, last = "", 0
+    for a, b, keep in merged:
+        t += text[last:a] + " " + keep + " "
+        last = b
+    t += text[last:]
     t = re.sub(r"\(\s*\)", "", t)
     t = re.sub(r"\s+([,.!?)])", r"\1", t)
     t = re.sub(r",\s*,", ",", t)

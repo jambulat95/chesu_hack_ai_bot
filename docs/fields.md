@@ -140,6 +140,8 @@
 
 ---
 
+У живых обращений (`NEW-…`) в `appeals[]` есть ещё `steps` — те же шаги, что в ответе `POST /api/appeal` (снимок в момент поступления). Экран оператора показывает их блоком «Как система разобрала обращение».
+
 ## 5. Живое обращение — `POST /api/appeal`
 
 Вход: `{text, building?, room?, date?}`. Выход: `{appeal, group, problem, steps, data_version, recompute_sec}`.
