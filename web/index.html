@@ -1,3 +1,165 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><title>UniPulse</title><meta http-equiv="refresh" content="0; url=pulse/"></head>
-<body><a href="pulse/">UniPulse — обзор</a></body></html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UniPulse — цифровой пульс университета</title>
+<link rel="stylesheet" href="shared/ui.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%23141414%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EU%3C/text%3E%3C/svg%3E">
+<style>
+/* Стартовая страница: что это, три входа (студент → отдел → руководство), как устроено. Токены — shared/ui.css */
+body { min-height: 100vh; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 40px 56px; display: flex; flex-direction: column; gap: 28px; }
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 28px 0 8px; }
+.bar .brand { padding: 0; }
+.live { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); background: var(--panel); border-radius: 999px; padding: 8px 14px; }
+.live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-4); }
+.live.on .dot { background: var(--ok); box-shadow: 0 0 0 0 rgba(62,142,90,.5); animation: ping 2s ease-out infinite; }
+@keyframes ping { to { box-shadow: 0 0 0 8px rgba(62,142,90,0); } }
+
+.hero { padding: 36px 0 8px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+.hero h1 { margin: 0; font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.045em; }
+.hero h1 em { font-style: normal; color: var(--hot); }
+.hero p { margin: 0; font-size: 18px; line-height: 1.5; color: var(--ink-2); }
+.hero p b { color: var(--ink); font-weight: 600; }
+
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; position: relative; }
+.door { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: 28px; background: var(--panel); color: var(--ink); min-height: 330px;
+  transition: transform .2s cubic-bezier(.2,.7,.2,1), box-shadow .2s; }
+.door:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(20,20,20,.08); }
+.door .step { display: flex; align-items: center; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.door .who { font-size: 13px; color: var(--ink-3); }
+.door h2 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.door p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.door .stat { margin-top: auto; display: flex; align-items: baseline; gap: 10px; }
+.door .stat b { font-size: 44px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.door .stat span { font-size: 14px; color: var(--ink-3); line-height: 1.3; }
+.door .go { display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; border-radius: 999px; background: #fff; font-size: 14.5px; font-weight: 600; }
+.door:hover .go { background: var(--ink); color: #fff; }
+.door.main { background: var(--dark); color: #fff; }
+.door.main .step, .door.main .who, .door.main .stat span { color: var(--dark-ink-3); }
+.door.main p { color: var(--dark-ink-2); }
+.door.main .go { background: #fff; color: var(--ink); }
+.door.main:hover .go { background: var(--hot); color: #fff; }
+.door .arrow { position: absolute; top: 50%; right: -16px; width: 16px; height: 2px; background: var(--line-3); z-index: 1; }
+.door .arrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 6px solid var(--line-3); border-right: 0; }
+.hotpill { font-family: "Golos Text", sans-serif; font-size: 11.5px; font-weight: 600; color: var(--hot); background: var(--hot-soft); padding: 2px 8px; border-radius: 999px; }
+
+.how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 16px; }
+.pipe { background: var(--panel); border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+.pipe h3, .local h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; counter-reset: s; }
+.steps li { list-style: none; background: #fff; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.steps li::before { counter-increment: s; content: "0" counter(s); font-family: var(--mono); font-size: 11.5px; color: var(--ink-4); }
+.steps b { font-size: 15px; font-weight: 600; }
+.steps span { font-size: 13px; line-height: 1.4; color: var(--ink-3); }
+.steps { margin: 0; padding: 0; }
+.local { background: #fff; border: 1.5px solid var(--line); border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+.local p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.local ul { margin: auto 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; }
+.local li { display: flex; gap: 10px; align-items: baseline; }
+.local li::before { content: "✓"; color: var(--ok); font-weight: 700; }
+
+.intro > * { animation: up .55s cubic-bezier(.2,.7,.2,1) both; }
+.intro .hero { animation-delay: .02s; } .intro .flow { animation-delay: .1s; } .intro .how { animation-delay: .18s; }
+@keyframes up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .intro > *, .live.on .dot { animation: none; } .door { transition: none; } }
+
+@media (max-width: 1000px) {
+  .wrap { padding: 0 20px 40px; }
+  .hero { grid-template-columns: 1fr; gap: 16px; padding-top: 16px; }
+  .hero h1 { font-size: 44px; }
+  .flow { grid-template-columns: 1fr; }
+  .door { min-height: 0; }
+  .door .arrow { display: none; }
+  .how { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap intro" id="app">
+  <header class="bar">
+    <div class="brand"><span class="mark">U</span><b>UniPulse</b></div>
+    <span class="live" id="live"><span class="dot"></span><span id="live-t">Подключаемся к серверу…</span></span>
+  </header>
+
+  <section class="hero">
+    <h1>Цифровой <em>пульс</em><br>университета</h1>
+    <p>Студенты пишут как удобно. UniPulse <b>понимает</b> обращение, <b>связывает</b> похожие в одну проблему и <b>предлагает</b> готовый ответ со ссылками на регламент. Отправляет всегда человек.</p>
+  </section>
+
+  <section class="flow" aria-label="Три входа">
+    <a class="door" href="student/">
+      <span class="step">01 <span class="who">студент</span></span>
+      <h2>Написать обращение</h2>
+      <p>Обычный чат: «опять нет интернета в 305». Имя и телефон скрываются ещё до обработки.</p>
+      <div class="stat"><b id="s-pii">—</b><span>личных данных<br>скрыто до модели</span></div>
+      <span class="go">Открыть форму <span>→</span></span>
+      <span class="arrow" aria-hidden="true"></span>
+    </a>
+    <a class="door main" href="operator/">
+      <span class="step">02 <span class="who">отдел</span></span>
+      <h2>Ответить группе</h2>
+      <p>Обращения уже направлены в нужный отдел и собраны по инцидентам. Черновик ответа готов — проверить и отправить.</p>
+      <div class="stat"><b id="s-groups">—</b><span>групп — один ответ<br>сразу всем студентам</span></div>
+      <span class="go">Рабочее место отдела <span>→</span></span>
+      <span class="arrow" aria-hidden="true"></span>
+    </a>
+    <a class="door" href="pulse/">
+      <span class="step">03 <span class="who">руководство</span> <span class="hotpill" id="s-rep" hidden>повтор</span></span>
+      <h2>Увидеть, что болит</h2>
+      <p>Системные проблемы с исходными обращениями, повторы после починки и что решать первым.</p>
+      <div class="stat"><b id="s-probs">—</b><span>системных проблем<br>из <span id="s-n">—</span> обращений</span></div>
+      <span class="go">Обзор <span>→</span></span>
+    </a>
+  </section>
+
+  <section class="how">
+    <div class="pipe">
+      <h3>Что происходит с каждым обращением</h3>
+      <ol class="steps">
+        <li><b>Скрыть</b><span>ФИО, телефон, email, зачётку — до модели</span></li>
+        <li><b>Понять</b><span>жалоба, вопрос или просьба; что и где случилось</span></li>
+        <li><b>Направить</b><span>в один из 9 отделов или «не определено»</span></li>
+        <li><b>Связать</b><span>с похожими — и объяснить, почему не склеено</span></li>
+        <li><b>Предложить</b><span>ответ только из регламентов и базы знаний</span></li>
+      </ol>
+    </div>
+    <div class="local">
+      <h3>Всё внутри вуза</h3>
+      <p>Модель работает на своём сервере. Обращения студентов не уходят во внешние сервисы.</p>
+      <ul><li>Локальная языковая модель</li><li>Личные данные скрыты до обработки</li><li>Каждая связь — гипотеза с обоснованием</li></ul>
+    </div>
+  </section>
+</div>
+<script>
+(async function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const count = (el, to) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to; return; }
+    const t0 = performance.now();
+    const step = (t) => { const x = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - Math.pow(1 - x, 3))); if (x < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); setTimeout(() => { el.textContent = to; }, 1050);
+  };
+  setTimeout(() => $("app").classList.remove("intro"), 1200);
+  let D = null, live = false;
+  try { const r = await fetch("/api/data", { cache: "no-store" }); if (r.ok) { D = await r.json(); live = true; } } catch (_) {}
+  if (!D) {   // без сервера — демо-файл
+    await new Promise((ok) => { const s = document.createElement("script"); s.src = "data/demo.js"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+    D = window.UNIPULSE_DATA || null;
+  }
+  $("live").classList.toggle("on", live);
+  $("live-t").textContent = live ? "Разбор работает · локальная модель" : D ? "Демо-данные · сервер не запущен" : "Сервер не запущен";
+  if (!D) return;
+  const pii = (D.appeals || []).reduce((s, a) => s + (String(a.text).match(/<[А-ЯЁA-Z]+>/g) || []).length, 0);
+  const groups = (D.groups || []).filter((g) => (g.appeal_ids || []).length > 1).length;
+  const probs = (D.problems || []).length, reps = (D.problems || []).filter((p) => p.repeat_after_fix).length;
+  count($("s-pii"), pii); count($("s-groups"), groups); count($("s-probs"), probs);
+  $("s-n").textContent = (D.appeals || []).length;
+  if (reps) { $("s-rep").hidden = false; $("s-rep").textContent = reps === 1 ? "есть повтор" : `повторов: ${reps}`; }
+})();
+</script>
+</body>
+</html>
