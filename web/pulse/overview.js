@@ -191,7 +191,7 @@
   }
 
   function heroHTML() {
-    const up = S.delta != null && S.delta > 0;
+    const up = S.delta != null;
     const delta = S.delta == null ? (st.period === "sem" ? `${S.buckets.length} ${plural(S.buckets.length, "неделя", "недели", "недель")} с ${dm(SEM_START)}` : "")
       : `${S.delta > 0 ? "+" : S.delta < 0 ? "−" : "±"}${Math.abs(S.delta)}% ${S.deltaWord}`;
     return `<section class="card hero">
@@ -515,3 +515,14 @@
     }, 4000);
   })();
 })();
+
+/* Заглушки бокового меню: разделы будущей версии, по клику — короткая подсказка, страница не меняется. */
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest("[data-soon]");
+  if (!a) return;
+  e.preventDefault();
+  const el = document.getElementById("soon");
+  el.textContent = `«${a.querySelector(".lbl").textContent}» — раздел появится при внедрении в ЧГУ`;
+  el.classList.add("on");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2400);
+});

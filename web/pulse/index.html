@@ -17,6 +17,15 @@
       <a href="./" aria-current="page"><span class="ic">◫</span><span class="lbl">Обзор</span></a>
       <a href="../operator/"><span class="ic">☰</span><span class="lbl">Очередь операторов</span><span class="badge hot" id="nav-queue" hidden></span></a>
       <a href="../student/"><span class="ic">✉</span><span class="lbl">Новое обращение</span></a>
+      <!-- разделы ниже — заглушки для демо: по клику подсказка «появится во внедрении» -->
+      <span class="cap sp">Аналитика</span>
+      <a href="#" data-soon><span class="ic">▤</span><span class="lbl">Отчёты</span></a>
+      <a href="#" data-soon><span class="ic">❏</span><span class="lbl">База знаний</span></a>
+      <a href="#" data-soon><span class="ic">⎘</span><span class="lbl">Прецеденты</span></a>
+      <span class="cap sp">Управление</span>
+      <a href="#" data-soon><span class="ic">⇄</span><span class="lbl">Отделы и маршруты</span></a>
+      <a href="#" data-soon><span class="ic">⤓</span><span class="lbl">Импорт данных</span></a>
+      <a href="#" data-soon><span class="ic">⚙</span><span class="lbl">Настройки</span></a>
     </nav>
     <div class="side-foot">
       <div class="status" id="status"><div class="h"><span class="dot"></span><span>Загрузка…</span></div></div>
@@ -29,6 +38,7 @@
 </div>
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Карточка проблемы" hidden></aside>
+<div class="soon-toast" id="soon" role="status"></div>
 <script src="overview.js"></script>
 </body>
 </html>

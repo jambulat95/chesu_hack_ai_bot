@@ -114,22 +114,26 @@
     } else if (!todo.length) {
       html = `<div class="empty-list">Все обращения отвечены. Новые появятся здесь сами.</div>`;
     } else if (view === "time") {
-      // все подряд, новые сверху; у обращений из группы — метка «в группе · N»
-      const gs = deptGroups(), size = {};
-      gs.forEach(({ open }) => open.forEach((id) => (size[id] = open.length)));
-      html = todo.map((a) => itemHTML(a, [placeOf(a), when(a.date)].filter(Boolean).join(" · "), fresh(a), size[a.id] ? `в группе · ${size[a.id]}` : "")).join("");
+      // все подряд, новые сверху (метку «в группе · N» убрали 11.12 по просьбе пользователя — группы видны в режиме «Группами»)
+      html = todo.map((a) => itemHTML(a, [placeOf(a), when(a.date)].filter(Boolean).join(" · "), fresh(a))).join("");
     } else {
       const gs = deptGroups(), inGroup = new Set();
       gs.forEach(({ open }) => open.forEach((id) => inGroup.add(id)));
       html += gs.map(({ g, open }) => {
         const list = open.map((id) => M.byId.get(id)).sort((x, y) => (y.id.startsWith("NEW-") - x.id.startsWith("NEW-")) || (y.date > x.date ? 1 : -1));
-        const full = openGroups.has(g.gid) || list.length <= 4 || list.some((a) => mode === "appeal" && a.id === cur && list.indexOf(a) >= 3);
+        // открытая группа: у студентов кружки выбора (чёрный — получит ответ), клик по строке — выбрать/снять,
+        // клик по заголовку — выбрать всех / снять всех
+        const active = mode === "group" && cur === g.gid;
+        const full = active || openGroups.has(g.gid) || list.length <= 4 || list.some((a) => mode === "appeal" && a.id === cur && list.indexOf(a) >= 3);
         const shown = full ? list : list.slice(0, 3);
-        const on = (mode === "group" && cur === g.gid) || (mode === "appeal" && open.includes(cur));
+        const on = active || (mode === "appeal" && open.includes(cur));
+        const nSel = open.filter((id) => rcpt.has(id)).length, allSel = nSel === open.length;
+        const pickItem = (a) => `<button class="it pickable ${rcpt.has(a.id) ? "sel" : ""}" data-rc="${esc(a.id)}" aria-pressed="${rcpt.has(a.id)}" title="${rcpt.has(a.id) ? "Не отвечать этому студенту" : "Ответить и этому студенту"}">
+            <span class="circ"></span><span class="tx"><b>${esc(plainMasked(a.text))}</b><span class="meta">${esc(when(a.date))}</span></span></button>`;
         return `<div class="grp ${on ? "on" : ""}">
-          <button class="gh2" data-group="${esc(g.gid)}" aria-current="${mode === "group" && cur === g.gid}" title="Открыть всю группу и ответить всем">
-            <span class="cnt">${open.length}</span><span class="tx"><b>${esc(groupTitle(g))}</b><span>${esc(students(open.length))} пишут об одном</span></span></button>
-          <div class="mem">${shown.map((a) => itemHTML(a, when(a.date), fresh(a))).join("")}
+          <button class="gh2" data-group="${esc(g.gid)}" aria-current="${active}" title="${active ? (allSel ? "Снять выбор со всех" : "Выбрать всех") : "Открыть группу и ответить всем"}">
+            <span class="cnt">${open.length}</span><span class="tx"><b>${esc(groupTitle(g))}</b><span>${active ? `выбрано ${nSel} из ${open.length} · ${allSel ? "снять всех" : "выбрать всех"}` : `${esc(students(open.length))} пишут об одном`}</span></span></button>
+          <div class="mem">${shown.map((a) => (active ? pickItem(a) : itemHTML(a, when(a.date), fresh(a)))).join("")}
             ${list.length > shown.length ? `<button class="more" data-more="${esc(g.gid)}">ещё ${list.length - shown.length}</button>` : ""}</div>
         </div>`;
       }).join("");
@@ -250,33 +254,24 @@
     }));
     replies.sort((x, y) => (x.at > y.at ? 1 : -1));
     el.innerHTML = `
-      <div class="chat-h"><div class="t"><b>${esc(groupTitle(g))}</b><span>${esc(students(ids.length))} · ${esc(whyText)}</span></div>${reassignHTML()}</div>
+      <div class="chat-h"><div class="t">
+        <b>${esc(groupTitle(g))}</b>
+        <span>${esc(students(ids.length))} · ${esc(whyText)}</span></div>${reassignHTML()}</div>
       <div class="chat" id="chatbox">
-        ${ids.map((id) => { const a = M.byId.get(id); return `<div class="msg ${rcpt.has(id) ? "" : "off"}"><span class="who"><button type="button" class="chip mini" data-rc="${esc(id)}" aria-pressed="${rcpt.has(id)}"><span>${rcpt.has(id) ? "получит ответ" : "не получит"}</span></button>Студент · ${esc(when(a.date))}${isDone(id) ? " · уже отвечено" : ""}
-          ${!isDone(id) && ids.length > 2 ? `<button class="lnk x" data-exclude="${esc(id)}">убрать из группы</button>` : ""}</span>
-          <span class="bub">${masked(a.text)}</span></div>`; }).join("")}
+        <span class="sys">Сообщения студентов — в списке слева. Отметьте кружками, кому ответить.</span>
         ${repeatLine(g.repeat_of)}
         ${replyBubbles(replies)}
       </div>`;
     const box = $("#chatbox"); box.scrollTop = box.scrollHeight;
   }
 
-  /* поле ввода и «Кому» */
+  /* поле ввода. Строку «Кому» убрали 11.12 по просьбе пользователя: из обращения ответ уходит этому студенту,
+     из группы — отмеченным кружками в списке слева (по умолчанию всем, кто ещё ждёт ответа). */
   function renderRcpt() {
-    const el = $("#rcpt"), c = candidates();
+    const c = candidates(), n = c.filter((id) => rcpt.has(id)).length;
+    $("#rcpt").innerHTML = "";
     $("#compose").hidden = !c.length;
-    if (!c.length) { el.innerHTML = ""; return; }
-    const chip = (attr, label, on, fixed) => `<button type="button" class="chip ${fixed ? "fixed" : ""}" ${attr} aria-pressed="${on}"><span>${esc(label)}</span></button>`;
-    if (mode === "group") {
-      const n = c.filter((id) => rcpt.has(id)).length, all = n === c.length;
-      el.innerHTML = `<span class="lbl">Кому: ${n ? `${n} из ${c.length} ${plural(c.length, "студента", "студентов", "студентов")}` : "никого не выбрали"} — отметьте галочкой в переписке</span>
-        <button type="button" class="lnk" id="rc-all">${all ? "снять всех" : "выбрать всех"}</button>`;
-      return;
-    }
-    const others = c.filter((id) => id !== cur), withOthers = others.length && others.every((id) => rcpt.has(id));
-    el.innerHTML = `<span class="lbl">Кому:</span>${chip("", "этому студенту", true, true)}
-      ${others.length ? chip('id="rc-all"', `ещё ${toStudents(others.length)} с той же проблемой`, withOthers) +
-        `<button type="button" class="lnk" data-group="${esc(M.groupOf(M.byId.get(cur)).gid)}">выбрать по одному</button>` : ""}`;
+    $("#edit").placeholder = mode === "group" ? (n ? `Ответ получат отмеченные: ${n}…` : "Отметьте студентов в списке слева") : "Напишите ответ…";
   }
   function syncCompose() {
     const ta = $("#edit"); ta.value = edits[key()] || ""; grow(ta);
@@ -345,7 +340,7 @@
     if (m === "appeal") document.querySelector(`.it[data-appeal="${CSS.escape(id || "")}"][aria-current="true"]`)?.scrollIntoView({ block: "nearest" });
   }
   const selectAppeal = (id) => select("appeal", id);
-  const selectGroup = (gid) => { tab = "todo"; select("group", gid); };
+  const selectGroup = (gid) => { tab = "todo"; view = "groups"; select("group", gid); }; // выбор студентов — только в режиме «Группами»
   function nextAppeal(skip) {
     const { todo } = deptAppeals();
     return todo.find((a) => a.id !== skip)?.id || null;
@@ -373,21 +368,37 @@
     M = derive(); select("appeal", nextAppeal(null));
   }
 
+  // выбор получателей (список слева, переписка): перерисовать, не сбрасывая прокрутку
+  function keepScroll() {
+    const y = $("#chatbox")?.scrollTop, ly = $("#list").scrollTop;
+    renderList(); $("#list").scrollTop = ly;
+    renderRcpt();
+    if (mode === "group") { renderChat(); if (y != null) $("#chatbox").scrollTop = y; }
+  }
   document.addEventListener("click", (e) => {
     const t = e.target;
     const tb = t.closest("[data-tab]"); if (tb) { tab = tb.dataset.tab; const { todo, done } = deptAppeals(); return select("appeal", (tab === "todo" ? todo : done)[0]?.id || null); }
     const vw = t.closest("[data-view]"); if (vw) { view = vw.dataset.view; localStorage.setItem("unipulse.op.view", view); if (tab !== "todo") { tab = "todo"; } renderList(); document.querySelector('.it[aria-current="true"], .gh2[aria-current="true"]')?.scrollIntoView({ block: "nearest" }); return; }
     const mo = t.closest("[data-more]"); if (mo) { openGroups.add(mo.dataset.more); return renderList(); }
-    const gr = t.closest("[data-group]"); if (gr) return selectGroup(gr.dataset.group);
+    const gr = t.closest("[data-group]");
+    if (gr) {
+      if (mode === "group" && cur === gr.dataset.group) { // группа уже открыта: заголовок выбирает всех / снимает
+        const open = M.members(M.gById.get(cur)).filter((id) => !isDone(id));
+        rcpt = open.every((id) => rcpt.has(id)) ? new Set() : new Set(open);
+        return keepScroll();
+      }
+      return selectGroup(gr.dataset.group);
+    }
     const ex = t.closest("[data-exclude]");
     if (ex) { post({ type: "exclude", target: cur, appeal_ids: [ex.dataset.exclude] }).then(() => { rcpt.delete(ex.dataset.exclude); toast("Убрано из группы — станет отдельным обращением"); render(); }); return; }
     const ap = t.closest("[data-appeal]"); if (ap) return selectAppeal(ap.dataset.appeal);
     const rc = t.closest("[data-rc]");
-    if (rc) { const id = rc.dataset.rc; rcpt.has(id) ? rcpt.delete(id) : rcpt.add(id); renderRcpt(); if (mode === "group") renderChat(); return; }
+    // выбор получателей в группе: клик по сообщению — один студент, по названию группы — все / никого; прокрутку не сбрасываем
+    if (rc) { const id = rc.dataset.rc; rcpt.has(id) ? rcpt.delete(id) : rcpt.add(id); return keepScroll(); }
     if (t.closest("#rc-all")) {
       const c = candidates();
       rcpt = c.every((id) => rcpt.has(id)) ? new Set(mode === "appeal" ? [cur] : []) : new Set(c);
-      renderRcpt(); if (mode === "group") renderChat(); return;
+      return keepScroll();
     }
     if (t.closest("#insert")) { const d = modelDraft(), ta = $("#edit"); if (ansOpen) { ansOpen = false; renderAnswer(); } ta.value = d.text; edits[key()] = d.text; grow(ta); ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; return; }
     if (t.closest("#ans-toggle")) { ansOpen = !ansOpen; return renderAnswer(); }
@@ -441,14 +452,14 @@
     if (a0) { dept = M.ownerA(a0); mode = "appeal"; cur = a0.id; }
     else if (g0) {
       dept = M.ownerG(g0);
-      if (M.members(g0).length > 1) { mode = "group"; cur = g0.gid; } else { mode = "appeal"; cur = g0.appeal_ids[0]; }
+      if (M.members(g0).length > 1) { mode = "group"; cur = g0.gid; view = "groups"; } else { mode = "appeal"; cur = g0.appeal_ids[0]; }
     } else { dept = "IT"; cur = deptAppeals().todo[0]?.id || null; }
     select(mode, cur);
     // ссылка на другое обращение в той же вкладке (#A-0015)
     window.addEventListener("hashchange", () => {
       const id = decodeURIComponent(location.hash.slice(1)), a = M.byId.get(id), g = M.gById.get(id);
       if (a && id !== cur) { dept = M.ownerA(a); select("appeal", id); }
-      else if (g && id !== cur) { dept = M.ownerG(g); select("group", id); }
+      else if (g && id !== cur) { dept = M.ownerG(g); selectGroup(id); }
     });
     setInterval(poll, 4000);
   })();

@@ -6,7 +6,7 @@
 .hero-top .num { display: flex; align-items: baseline; gap: 16px; margin-top: 6px; }
 .hero-top .total { font-size: 112px; line-height: .9; font-weight: 600; letter-spacing: -0.05em; }
 .hero-top .delta { font-size: 15px; font-weight: 500; color: var(--ink-3); }
-.hero-top .delta.up { color: var(--hot); }
+.hero-top .delta.up { color: var(--ok); }
 .legend { display: flex; gap: 8px; flex-wrap: wrap; }
 .legend button { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-2); border-radius: 999px; padding: 8px 14px; font-size: 13.5px; cursor: pointer; background: #fff; }
 .legend button[aria-pressed="false"] { background: transparent; color: var(--ink-4); }
@@ -149,3 +149,8 @@
   .hero-top .total { font-size: 80px; }
   .xlabels span:nth-child(odd):not(:last-child) { visibility: hidden; }
 }
+
+/* разделы-заглушки в боковом меню */
+.nav .cap.sp { padding-top: 18px; }
+.soon-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; background: var(--ink); color: #fff; font-size: 14px; padding: 12px 18px; border-radius: 999px; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 60; }
+.soon-toast.on { opacity: 1; transform: translate(-50%, 0); }

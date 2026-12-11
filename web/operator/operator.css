@@ -86,6 +86,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 .compose { padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 .compose[hidden] { display: none; }
+.rcpt[hidden] { display: none; }
 .rcpt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-height: 76px; overflow-y: auto; padding: 0 6px; font-size: 13px; color: var(--ink-3); }
 .rcpt .lbl { margin-right: 2px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 8px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; color: var(--ink-2); font-size: 12.5px; cursor: pointer; max-width: 340px; }
@@ -191,3 +192,13 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* шаги разбора живого обращения */
 .steps { align-self: stretch; background: var(--panel); border-radius: 12px; padding: 10px 14px; }
 .steps li .det { font-size: 12px; color: var(--ink-4); }
+
+/* (выбор получателей в переписке убран 11.12 — только кружками в списке слева) */
+
+/* выбор студентов в открытой группе слева: кружок, выбранный — чёрный с галочкой */
+.it.pickable { align-items: center; }
+.circ { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink-4); background: #fff center / 10px no-repeat; transition: background-color .12s, border-color .12s; }
+.it.pickable:hover .circ { border-color: var(--ink); }
+.it.pickable.sel .circ { background-color: var(--ink); border-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='white' stroke-width='1.8'%3E%3Cpath d='M2 5.2l2 2 4-4.4'/%3E%3C/svg%3E"); }
+.it.pickable:not(.sel) .tx b { color: var(--ink-3); }
