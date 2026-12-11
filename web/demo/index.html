@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Демо — UniPulse</title>
+<link rel="stylesheet" href="../shared/ui.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%229%22 fill=%22%23141414%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22sans-serif%22 font-size=%2216%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EU%3C/text%3E%3C/svg%3E">
+<style>
+/* Демо-сцена: весь путь обращения одним кадром — чат студента, рабочее место отдела, счётчики руководства и пульт.
+   Окна — настоящие экраны (iframe), сцена только отправляет фразы в чат студента и открывает новое обращение у отдела. */
+html, body { height: 100%; overflow: hidden; background: var(--panel); }
+.stage { height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; padding: 14px 18px 18px; }
+.top { display: flex; align-items: center; gap: 18px; }
+.top .brand { padding: 0; color: var(--ink); }
+.top .ttl { font-size: 14px; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpis { margin-left: auto; display: flex; gap: 6px; }
+.kpi { display: flex; align-items: baseline; gap: 8px; background: #fff; border-radius: 14px; padding: 8px 14px; text-decoration: none; color: var(--ink); }
+.kpi b { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 12.5px; color: var(--ink-3); line-height: 1.2; }
+.kpi.hot b { color: var(--hot); }
+.kpi.flash { animation: flash 1.8s ease-out; }
+@keyframes flash { 0% { background: var(--hot-soft); } 100% { background: #fff; } }
+.kpi.flash b { animation: bump 1.8s ease-out; }
+@keyframes bump { 0%, 35% { color: var(--hot); } }
+
+.pult { min-width: 0; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 18px; padding: 8px 8px 8px 16px; }
+.pult .cap { font-size: 13px; color: var(--ink-3); margin-right: 4px; white-space: nowrap; }
+.pult button { border: 1px solid var(--line-2); background: #fff; border-radius: 999px; padding: 9px 16px; font-size: 14px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+.pult button:hover { background: var(--panel); }
+.pult button .k { font-family: var(--mono); font-size: 11px; color: var(--ink-4); }
+.pult button.run { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pult button.run .k { color: var(--dark-ink-3); }
+.pult .hint { flex: 1; min-width: 0; font-size: 13.5px; color: var(--ink-2); padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pult .hint b { color: var(--hot); font-weight: 600; }
+.pult .reset { margin-left: auto; color: var(--ink-3); }
+
+.panes { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 12px; min-height: 0; }
+.pane { position: relative; display: flex; flex-direction: column; min-height: 0; background: #fff; border-radius: 22px; overflow: hidden; }
+.pane .lbl { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: 12.5px; color: var(--ink-3); border-bottom: 1px solid #EDEDE8; }
+.pane .lbl b { color: var(--ink); font-weight: 600; font-size: 13px; }
+.pane .lbl a { margin-left: auto; color: var(--ink-3); font-size: 12.5px; }
+.pane .lbl a:hover { color: var(--ink); }
+.pane iframe { flex: 1; width: 100%; border: 0; display: block; background: #fff; }
+.pane.ping { animation: ping 1.4s ease-out; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(224,86,31,.35); } 100% { box-shadow: 0 0 0 14px rgba(224,86,31,0); } }
+@media (prefers-reduced-motion: reduce) { .kpi.flash, .kpi.flash b, .pane.ping { animation: none; } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <header class="top">
+    <a class="brand" href="../"><span class="mark">U</span><b>UniPulse</b></a>
+    <span class="ttl">Путь одного обращения: студент → система → отдел → руководство</span>
+    <div class="kpis" id="kpis"></div>
+  </header>
+
+  <div class="pult" role="group" aria-label="Сценарии демо">
+    <span class="cap">Отправить от студента:</span>
+    <button type="button" data-sc="0"><span class="k">1</span>Повтор в 305</button>
+    <button type="button" data-sc="1"><span class="k">2</span>Ловушка: проектор в 305</button>
+    <button type="button" data-sc="2"><span class="k">3</span>Вопрос: академ</button>
+    <span class="hint" id="hint">Нажмите сценарий — или напишите в чат студента сами.</span>
+    <button type="button" class="reset" id="reset" title="Удалить живые обращения и ответы, начать заново">Сбросить демо</button>
+  </div>
+
+  <div class="panes">
+    <section class="pane" id="p-student">
+      <div class="lbl"><b>Студент</b> · пишет как в мессенджере<a href="../student/" target="_blank">отдельно ↗</a></div>
+      <iframe id="f-student" src="../student/" title="Чат студента"></iframe>
+    </section>
+    <section class="pane" id="p-op">
+      <div class="lbl"><b>Отдел</b> · <span id="op-cap">обращение уже направлено и разобрано</span><a href="../operator/" target="_blank" id="op-link">отдельно ↗</a></div>
+      <iframe id="f-op" src="../operator/" title="Рабочее место отдела"></iframe>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const SC = [
+    { text: "Опять нет интернета в 305 аудитории третьего корпуса, ничего не грузится",
+      hint: "Смотрите справа: <b>7 → 8 обращений</b> в проблеме и <b>«снова через 21 дн.»</b> — повтор после починки" },
+    { text: "В 305 аудитории третьего корпуса не работает проектор",
+      hint: "То же место, другая суть: <b>с сетью не склеено</b> — и система объясняет почему" },
+    { text: "Как оформить академ?",
+      hint: "Вопрос: ответ <b>только из положения</b> со ссылкой на пункт — оператор проверяет и отправляет" },
+  ];
+  let known = null, D = null, version = null, last = {}, pending = null;
+
+  async function getJSON(u) { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+  /* счётчики руководства — из тех же данных, что Обзор; изменившиеся вспыхивают */
+  function kpis(D, acts) {
+    const sent = new Set();
+    acts.forEach((a) => { if ((a.type === "reply" || a.type === "approve") && a.text) (a.appeal_ids || []).forEach((id) => sent.add(id)); });
+    const K = [
+      ["n", (D.appeals || []).length, "обращений", "../pulse/"],
+      ["p", (D.problems || []).length, "системных<br>проблем", "../pulse/"],
+      ["r", (D.problems || []).filter((p) => p.repeat_after_fix).length, "повтор после<br>починки", "../pulse/", "hot"],
+      ["s", sent.size, "ответов<br>отправлено", "../operator/"],
+    ];
+    $("kpis").innerHTML = K.map(([k, v, l, href, cls]) =>
+      `<a class="kpi ${cls || ""} ${k in last && last[k] !== v ? "flash" : ""}" href="${href}" target="_blank"><b>${v}</b><span>${l}</span></a>`).join("");
+    K.forEach(([k, v]) => { last[k] = v; });
+  }
+
+  function ping(id) { const el = $(id); el.classList.remove("ping"); void el.offsetWidth; el.classList.add("ping"); }
+
+  function openAtOperator(id) {
+    $("f-op").src = `../operator/?t=${Date.now()}#${encodeURIComponent(id)}`;
+    $("op-link").href = `../operator/#${encodeURIComponent(id)}`;
+    $("op-cap").textContent = `новое обращение ${id}: как система его разобрала`;
+    ping("p-op");
+  }
+
+  /* новое живое обращение (из пульта или набранное вручную) → открыть у отдела; любые изменения → счётчики */
+  async function poll() {
+    try {
+      const h = await getJSON("/api/health");
+      const ids = h.live_ids || [];
+      if (known === null) known = new Set(ids);
+      const fresh = ids.filter((id) => !known.has(id));
+      ids.forEach((id) => known.add(id));
+      const acts = (await getJSON("/api/actions")).actions || [];
+      if (h.version !== version || !D) { D = await getJSON("/api/data"); version = h.version; }
+      kpis(D, acts);
+      if (fresh.length) openAtOperator(fresh[fresh.length - 1]);
+    } catch (_) { /* сервер на секунду пропал — ждём */ }
+  }
+
+  function run(i) {
+    const sc = SC[i]; if (!sc) return;
+    const doc = $("f-student").contentDocument, ta = doc && doc.getElementById("text"), form = doc && doc.getElementById("f");
+    if (!ta || !form) return;
+    document.querySelectorAll("[data-sc]").forEach((b) => b.classList.toggle("run", +b.dataset.sc === i));
+    $("hint").innerHTML = sc.hint;
+    ta.value = sc.text; ta.dispatchEvent(new Event("input", { bubbles: true }));
+    ping("p-student");
+    setTimeout(() => form.requestSubmit(), 450);   // чтобы было видно, как фраза появилась в поле
+  }
+
+  document.querySelectorAll("[data-sc]").forEach((b) => b.addEventListener("click", () => run(+b.dataset.sc)));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest && e.target.closest("input, textarea, select")) return;
+    if (["1", "2", "3"].includes(e.key)) run(+e.key - 1);
+  });
+
+  $("reset").addEventListener("click", async () => {
+    try { await fetch("/api/reset", { method: "POST" }); } catch (_) {}
+    try { localStorage.removeItem("unipulse.student.chat"); sessionStorage.removeItem("unipulse.steps.shown"); } catch (_) {}
+    known = null; D = null; last = {};
+    document.querySelectorAll("[data-sc]").forEach((b) => b.classList.remove("run"));
+    $("hint").textContent = "Демо сброшено. Нажмите сценарий — или напишите в чат студента сами.";
+    $("op-cap").textContent = "обращение уже направлено и разобрано";
+    $("f-student").src = `../student/?t=${Date.now()}`;
+    $("f-op").src = `../operator/?t=${Date.now()}`;
+    poll();
+  });
+
+  poll(); setInterval(poll, 1000);
+})();
+</script>
+</body>
+</html>

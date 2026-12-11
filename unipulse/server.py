@@ -352,6 +352,21 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/reset":
                 with st.lock:
                     st.added, st.steps = [], {}
+                    # действия только по живым обращениям (NEW-…) уходят вместе с ними; копия — в .bak
+                    if st.actions_path.exists():
+                        lines = st.actions_path.read_text(encoding="utf-8").splitlines()
+                        def live_only(ln):
+                            try:
+                                ids = json.loads(ln).get("appeal_ids") or [json.loads(ln).get("target", "")]
+                            except Exception:
+                                return False
+                            return bool(ids) and all(str(i).startswith("NEW-") for i in ids)
+                        gone = [ln for ln in lines if live_only(ln)]
+                        if gone:
+                            with st.actions_path.with_suffix(".jsonl.bak").open("a", encoding="utf-8") as f:
+                                f.write("\n".join(gone) + "\n")
+                            keep = [ln for ln in lines if not live_only(ln)]
+                            st.actions_path.write_text("\n".join(keep) + ("\n" if keep else ""), encoding="utf-8")
                     st.recompute(offline_llm=True)
                 return self.send_json({"ok": True, "data_version": st.version})
             if u.path == "/api/actions":

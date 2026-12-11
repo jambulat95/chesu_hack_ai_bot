@@ -309,7 +309,11 @@
         ${repeatLine(M.repeatOf(a))}
         ${replyBubbles((M.answered[a.id] || []).map((r) => Object.assign({}, r, { n: r.n })))}
       </div>`;
-    const box = $("#chatbox"); box.scrollTop = box.querySelector(".pipe.anim") ? 0 : box.scrollHeight;
+    const box = $("#chatbox"), anim = box.querySelector(".pipe.anim");
+    box.scrollTop = anim ? 0 : box.scrollHeight;
+    /* после появления шагов — плавно докрутить до последних (повтор, «не склеили»), если не влезают */
+    if (anim) { const n = anim.querySelectorAll(".st").length, at = cur;
+      setTimeout(() => { if (cur === at && box.isConnected) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" }); }, n * 420 + 500); }
   }
 
   function renderGroupChat(el) {
