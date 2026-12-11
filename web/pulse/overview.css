@@ -1,10 +1,10 @@
 /* Пульс руководства: график, плашки, карточка проблемы. Общее — ../shared/ui.css */
 /* ── главный блок: число и график ── */
-.hero { padding: 36px 40px 28px; gap: 32px; }
+.hero { padding: 28px 32px 24px; gap: 20px; }
 .hero-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .hero-top .lbl { font-size: 15px; color: var(--ink-3); }
 .hero-top .num { display: flex; align-items: baseline; gap: 16px; margin-top: 6px; }
-.hero-top .total { font-size: 112px; line-height: .9; font-weight: 600; letter-spacing: -0.05em; }
+.hero-top .total { font-size: 84px; line-height: .9; font-weight: 600; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .hero-top .delta { font-size: 15px; font-weight: 500; color: var(--ink-3); }
 .hero-top .delta.up { color: var(--ok); }
 .legend { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -15,9 +15,9 @@
 .legend .v { color: var(--ink-3); }
 
 .chart { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
-.ticks { height: 320px; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--ink-4); text-align: right; margin-top: -6px; }
+.ticks { height: 170px; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--ink-4); text-align: right; margin-top: -6px; }
 .plot-wrap { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.plot { height: 320px; position: relative; display: flex; align-items: flex-end; }
+.plot { height: 170px; position: relative; display: flex; align-items: flex-end; }
 .grid-lines { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
 .grid-lines div { border-top: 1px dashed var(--line-2); }
 .grid-lines div:last-child { border-top: 1px solid var(--line-3); }
@@ -155,3 +155,28 @@
 .soon-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; background: var(--ink); color: #fff; font-size: 14px; padding: 12px 18px; border-radius: 999px; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 60; }
 .soon-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
+
+/* ── 12.12: первый экран — график и повтор рядом, числа считают, изменения вспыхивают ── */
+.rep-card { gap: 16px; }
+.rep-card.hot { box-shadow: inset 0 0 0 1.5px var(--hot-soft); }
+.rep-card .hd { flex-direction: column; align-items: flex-start; gap: 10px; }
+.rep-card .rep-sub { font-size: 13.5px; }
+.rep-card .tl { margin-top: auto; }
+.rep-card:hover { background: #F0F0EC; }
+[data-count] { font-variant-numeric: tabular-nums; }
+.bump { animation: bump 1.8s ease-out; }
+@keyframes bump { 0%, 30% { color: var(--hot); } 100% { color: inherit; } }
+.prow.bumped { animation: row-flash 2s ease-out; }
+@keyframes row-flash { 0% { background: var(--hot-soft); } 100% { background: transparent; } }
+.intro .card { animation: card-in .5s cubic-bezier(.2,.7,.2,1) both; }
+.intro .tiles:first-of-type .card:nth-child(2) { animation-delay: .06s; }
+.intro .tiles + .tiles .card:nth-child(1) { animation-delay: .12s; } .intro .tiles + .tiles .card:nth-child(2) { animation-delay: .18s; }
+.intro .tiles + .tiles .card:nth-child(n+3) { animation-delay: .24s; }
+.intro .stack { animation: bar-up .7s cubic-bezier(.2,.7,.2,1) both; transform-origin: bottom; animation-delay: .15s; }
+@keyframes card-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes bar-up { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .intro .card, .intro .stack, .bump, .prow.bumped { animation: none !important; } }
+.rep-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); }
+.rep-foot b { font-size: 20px; font-weight: 600; color: var(--ink); }
+.rep-foot .go { margin-left: auto; font-weight: 600; color: var(--ink); }
+.rep-card:hover .rep-foot .go { color: var(--hot); }

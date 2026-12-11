@@ -13,7 +13,7 @@
   };
   const TYPES = [["c", "complaint", "Жалобы", "жалоб", "var(--ink)"], ["q", "question", "Вопросы", "вопросов", "var(--seg-q)"], ["r", "request", "Просьбы", "просьб", "var(--seg-r)"]];
   const PII = [["<ФИО>", "ФИО"], ["<ТЕЛЕФОН>", "телефон"], ["<EMAIL>", "email"], ["<ЗАЧЁТКА>", "№ зачётки"], ["<ГРУППА>", "группа"], ["<ДОКУМЕНТ>", "документ"]];
-  const H = 320; // высота графика, px — как в макете
+  const H = 170; // высота графика, px (12.12: ниже, чтобы главное вошло в первый экран)
 
   const parse = (s) => new Date(String(s).replace(" ", "T"));
   const pad = (n) => String(n).padStart(2, "0");
@@ -176,30 +176,55 @@
         <div class="seg" role="group" aria-label="Период">${[["7", "7 дней"], ["30", "30 дней"], ["sem", "Семестр"]].map(([k, l]) => `<button data-period="${k}" aria-pressed="${st.period === k}">${l}</button>`).join("")}</div>
         <button class="btn-line" id="export">Экспорт CSV</button>
       </header>
-      ${heroHTML()}
+      <div class="tiles">
+        ${heroHTML()}
+        ${repeatHTML()}
+      </div>
       <div class="tiles">
         ${topHTML()}
         ${waitingHTML()}
         ${mixHTML()}
         ${deptsHTML()}
         ${piiHTML()}
-        ${repeatHTML()}
         ${engineHTML()}
         ${trustHTML()}
       </div>`;
     renderPlot();
+    animateNumbers();
     sideStatus();
     if (st.open) openDrawer(st.open, false);
+  }
+
+  const lastNum = new Map();
+  let firstPaint = true;
+  function animateNumbers() {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelectorAll("[data-count]").forEach((el) => {
+      const k = el.dataset.count, to = +el.textContent;
+      if (isNaN(to)) return;
+      const had = lastNum.has(k), from = had ? lastNum.get(k) : firstPaint ? 0 : to;
+      lastNum.set(k, to);
+      if (from === to || reduce) return;
+      if (had) { el.classList.add("bump"); el.closest(".prow, .card")?.classList.add("bumped"); }
+      const t0 = performance.now(), dur = had ? 700 : 900;
+      el.textContent = from;
+      const step = (t) => { const x = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - x, 3);
+        el.textContent = Math.round(from + (to - from) * e); if (x < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+      setTimeout(() => { el.textContent = to; }, dur + 150);   // страховка: вкладка в фоне не крутит кадры
+    });
+    if (firstPaint) { app.classList.add("intro"); setTimeout(() => app.classList.remove("intro"), 1600); }
+    firstPaint = false;
   }
 
   function heroHTML() {
     const up = S.delta != null;
     const delta = S.delta == null ? (st.period === "sem" ? `${S.buckets.length} ${plural(S.buckets.length, "неделя", "недели", "недель")} с ${dm(SEM_START)}` : "")
       : `${S.delta > 0 ? "+" : S.delta < 0 ? "−" : "±"}${Math.abs(S.delta)}% ${S.deltaWord}`;
-    return `<section class="card hero">
+    return `<section class="card hero w7">
       <div class="hero-top">
         <div><span class="lbl">Обращения студентов · ${S.label}</span>
-          <div class="num"><span class="total">${S.n}</span><span class="delta ${up ? "up" : ""}">${delta}</span></div></div>
+          <div class="num"><span class="total" data-count="total">${S.n}</span><span class="delta ${up ? "up" : ""}">${delta}</span></div></div>
         <div class="legend">${TYPES.map(([k, , l, , col]) => `<button data-type="${k}" aria-pressed="${!st.hidden[k]}"><span class="sw" style="background:${col}"></span>${l}<span class="v">${S.mix[k]}</span></button>`).join("")}</div>
       </div>
       <div class="chart">
@@ -262,7 +287,7 @@
           <span class="ttl"><span>${esc(p.lbl.what)}</span>${p.repeatIn ? `<span class="pill-hot">повтор</span>` : ""}${p.common_cause ? `<span class="pill-soft">общая причина?</span>` : ""}</span>
           <span class="meter"><span class="track"><span class="fill" style="display:block;width:${(p.n / max) * 100}%"></span></span><span class="meta">${esc(p.lbl.where || "место не указано")} · ${esc(p.dept)}</span></span>
         </span>
-        <span class="n">${p.n}</span></button>`).join("");
+        <span class="n" data-count="p:${esc(p.problem_id)}">${p.n}</span></button>`).join("");
     const more = !q && list.length > 5 ? `<button class="more-link" id="more">${st.showAll ? "Свернуть" : `Все ${list.length} ${plural(list.length, "проблема", "проблемы", "проблем")} за период`}</button>` : "";
     return `<section class="card w7">
       <div class="hd"><h2>${head}</h2><span class="hint">${hint}</span></div>
@@ -280,7 +305,7 @@
     }).join("");
     return `<section class="card dark w5">
       <div class="hd"><h2>Ждут ответа операторов</h2></div>
-      <div class="big2"><b>${nGroups}</b><span>${plural(nGroups, "группа", "группы", "групп")} с готовым черновиком.<br>Ответа ждут ${nAppeals(nApp)}</span></div>
+      <div class="big2"><b data-count="waiting">${nGroups}</b><span>${plural(nGroups, "группа", "группы", "групп")} с готовым черновиком.<br>Ответа ждут ${nAppeals(nApp)}</span></div>
       <div class="list">${items || `<p class="empty" style="color:var(--dark-ink-2)">Все черновики периода одобрены.</p>`}
         <a class="cta" href="../operator/">Открыть очередь</a></div>
     </section>`;
@@ -291,7 +316,7 @@
     return `<section class="card w4">
       <h2>По типу</h2>
       <div class="mixbar"><div style="flex:${m.c};background:var(--ink)"></div><div style="flex:${m.q};background:var(--seg-q)"></div><div style="flex:${m.r};background:var(--seg-r)"></div>${m.u ? `<div style="flex:${m.u};background:var(--seg-u)"></div>` : ""}</div>
-      <div class="mix3">${TYPES.map(([k, , , w]) => `<div><b>${m[k]}</b><span>${w}</span></div>`).join("")}</div>
+      <div class="mix3">${TYPES.map(([k, , , w]) => `<div><b data-count="mix:${k}">${m[k]}</b><span>${w}</span></div>`).join("")}</div>
       ${m.u ? `<p class="empty" style="margin:0">ещё ${m.u} — тип не определён, разбирает оператор</p>` : ""}
     </section>`;
   }
@@ -309,7 +334,7 @@
     const total = S.pii.reduce((s, x) => s + x.v, 0);
     return `<section class="card w4">
       <div><h2>Скрыто данных</h2><div class="hint" style="margin-top:4px">до того, как текст увидит человек или модель</div></div>
-      <span class="big">${total}</span>
+      <span class="big" data-count="pii">${total}</span>
       ${total ? `<div class="chips">${S.pii.map((p) => `<span><span class="k">${esc(p.k)}</span><b>${p.v}</b></span>`).join("")}</div>
         <p class="empty" style="margin:0">в ${nAppeals(S.piiAppeals)} из ${S.n}</p>` : `<p class="empty">За период в обращениях не было ФИО, телефонов и номеров документов.</p>`}
     </section>`;
@@ -317,15 +342,21 @@
 
   function repeatHTML() {
     const p = S.repeat;
-    if (!p) return `<section class="card w8"><h2>Повтор после починки</h2><p class="empty">Повторов не найдено: ни одно место не начало жаловаться снова после прежнего инцидента.</p></section>`;
+    if (!p) return `<section class="card w5 rep-card"><h2>Повтор после починки</h2><p class="empty">Повторов не найдено: ни одно место не начало жаловаться снова после прежнего инцидента.</p></section>`;
     const r = p.repeat_after_fix;
     // первый инцидент может лежать в другой проблеме (разведены штрафом за время) — показываем его на той же ленте
     const other = r.repeat_of_problem ? D.problems.find((x) => x.problem_id === r.repeat_of_problem) : null;
     const pool = (p.incidents || []).concat(other ? (other.incidents || []).filter((i) => i.gid === r.repeat_of) : []);
+    /* живое обращение-повтор ещё не стало инцидентом (incident_id пуст) — рисуем его точкой «снова» из самих обращений */
+    if (!r.incident_id && (r.appeal_ids || []).length) {
+      const ds = r.appeal_ids.map((id) => D.appeals.find((a) => a.id === id)?.date).filter(Boolean).sort();
+      if (ds.length) pool.push({ gid: "__live", start: ds[0], n: r.appeal_ids.length, places: r.places || [] });
+    }
+    const hotId = r.incident_id || "__live";
     const inc = pool.sort((x, y) => (x.start > y.start ? 1 : -1)).slice(-6), n = inc.length;
     const what = splitLabel(p.label).what, room = shortRoom(r.places.join(", "));
     const src = pool.find((i) => i.gid === r.repeat_of) || { start: r.earlier_start };
-    return `<section class="card w8" data-open="${esc(p.problem_id)}" style="cursor:pointer">
+    return `<section class="card w5 rep-card hot" data-open="${esc(p.problem_id)}" style="cursor:pointer">
       <div class="hd">
         <div><h2>Повтор после починки</h2>
           <div class="rep-sub" style="margin-top:4px">«${esc(what)}» — в ${esc(room)} уже был инцидент ${src.start ? dm(parse(src.start)) : ""}, через ${r.gap_days} дн. там снова жалуются («снова», «опять» в ${nAppeals(r.marker_ids.length)}).${S.repeatOutside ? " Вне выбранного периода." : ""} В кружке — обращений в инциденте.</div></div>
@@ -334,11 +365,17 @@
       <div class="tl" style="grid-template-columns:repeat(${n},1fr)">
         <div class="axis" style="left:${50 / n}%;right:${50 / n}%"></div>
         ${inc.map((i) => {
-          const cls = i.gid === r.incident_id ? "hot" : i.gid === r.repeat_of ? "src" : "";
+          const cls = i.gid === hotId ? "hot" : i.gid === r.repeat_of ? "src" : "";
           const where = shortRoom(i.places.find((pl) => /ауд\./.test(pl)) || i.places[0] || "");
           const tag = cls === "hot" ? "снова" : cls === "src" ? "первый инцидент" : "";
           return `<div class="ev ${cls}"><span class="c">${i.n}</span><div><div class="dt">${dm(parse(i.start))}</div><div class="wh">${esc(where)}</div>${tag ? `<div class="tag">${tag}</div>` : ""}</div></div>`;
         }).join("")}
+      </div>
+      <div class="rep-foot">
+        <span><b data-count="rep">${(p.appeal_ids || []).length}</b> обращ. в проблеме</span>
+        <span>${esc(SHORT[p.department_id] || p.department_name || "")}</span>
+        ${p.regulation?.sla ? `<span>срок: ${esc(p.regulation.sla.split(",")[0].toLowerCase())}</span>` : ""}
+        <span class="go">Досье →</span>
       </div>
     </section>`;
   }
