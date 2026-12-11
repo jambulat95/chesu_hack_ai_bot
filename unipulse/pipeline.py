@@ -129,7 +129,9 @@ def run(df: pd.DataFrame, stage: str = "location", no_llm: bool = False, embedde
         buildings = [l.building for l in locs] if use_loc else [""] * n
         rooms = [l.room for l in locs] if use_loc else [""] * n
         eligible = [x == "complaint" for x in intents]
-        params = params or Params()
+        if params is None:
+            from unipulse.group import params_for
+            params = params_for(bool(extractions) and any(e.source != "rules" and e.essence for e in extractions))
         live = [bool(x) for x in df["live"].fillna(False)] if "live" in df.columns else None  # из /api/appeal
         groups = group(V, buildings, rooms, ts, [r.department_id for r in routes], eligible, params, live=live)
         problem, incident = groups.problem, groups.incident

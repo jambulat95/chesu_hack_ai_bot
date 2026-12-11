@@ -31,6 +31,16 @@ import numpy as np
 DAY_NS = 86400e9
 
 
+# Порог при тексте «суть LLM. текст без места» (extract.essence_text). Подобран на dev, 14B (T13, 11.12):
+# промпт v1: 0.62 → P 85.5 % (ложная склейка), плато 0.65–0.67 → P 100 %, 12/12; берём середину плато.
+# промпт v3: 0.64 → P 88 %, 0.65 → 99.8 % 12/12, 0.66 → 99.6 % 11/12 — порог не подгоняем под колебания промпта.
+LLM_THRESHOLD = 0.66
+
+
+def params_for(llm_essence: bool) -> "Params":
+    return Params(threshold=LLM_THRESHOLD) if llm_essence else Params()
+
+
 @dataclass
 class Params:
     threshold: float = 0.62        # проход 1: средняя похожесть для слияния (dev: устойчиво 0.60–0.63)
@@ -299,6 +309,8 @@ def _main():
     ap.add_argument("--no-constraint", action="store_true", help="абляция: без запрета по зданию")
     ap.add_argument("--all-intents", action="store_true", help="абляция: группировать и вопросы/просьбы")
     ap.add_argument("--llm", action="store_true", help="суть и намерение от LLM (только кэш: сначала прогон стадии llm)")
+    ap.add_argument("--text", default="ess_text", choices=["essence", "ess_sym", "ess_text", "obj_sym", "text"],
+                    help="что эмбеддить при --llm: суть / суть+симптом / суть+текст без места / объект+симптом / текст")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
@@ -312,7 +324,12 @@ def _main():
         from unipulse.llm import LLM
         exs = Extractor(LLM(offline=True)).extract_many(masked)
         print(f"из кэша LLM: {sum(e.source != 'rules' for e in exs)}/{len(exs)}")
-        prepared = [essence_text(e, t) for e, t in zip(exs, prepared)]
+        def pick(e, t):
+            if e.source == "rules":
+                return t
+            return {"essence": e.essence, "ess_sym": f"{e.essence}. {e.symptom}", "ess_text": f"{e.essence}. {t}",
+                    "obj_sym": f"{e.object}: {e.symptom}", "text": t}[a.text]
+        prepared = [pick(e, t) for e, t in zip(exs, prepared)]
     emb = Embedder()
     V = emb.encode(prepared)
     routes = Router(emb).route_batch(masked, prepared, [l.kind for l in locs])
@@ -343,8 +360,8 @@ def _main():
 
     if a.grid:
         rows = []
-        for th, at, tp, dp in itertools.product((0.58, 0.62, 0.66, 0.70), (0.60, 0.65),
-                                                (0.0, 0.05, 0.10, 0.15), (0.0, 0.10)):
+        ths = (0.62, 0.64, 0.65, 0.66, 0.67, 0.68, 0.70) if a.llm else (0.58, 0.62, 0.66, 0.70)
+        for th, at, tp, dp in itertools.product(ths, (0.60,), (0.15,), (0.10,)):
             _, pw, found, imp = run(Params(threshold=th, attach_threshold=at, time_penalty=tp, dept_penalty=dp))
             rows.append((pw["precision"], pw["recall"], found, imp, th, at, tp, dp))
         print("P      R      найдено смеш.  threshold attach time  dept")
@@ -352,7 +369,7 @@ def _main():
             print(f"{r[0]:.1%} {r[1]:.1%}  {r[2]:2d}/12   {r[3]:2d}     {r[4]:.2f}     {r[5]:.2f}   {r[6]:.2f}  {r[7]:.2f}")
         return
 
-    res, pw, found, imp = run(Params())
+    res, pw, found, imp = run(params_for(bool(exs) and a.text == "ess_text"))
     print(f"pairwise P {pw['precision']:.1%} R {pw['recall']:.1%}; найдено {found}/12; смешанных {imp}; "
           f"приклеено без места {len(res.no_place)}, «возможно связано» {len(res.candidates)}, "
           f"заблокировано слияний {len(res.blocked)}")
