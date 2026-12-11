@@ -276,7 +276,8 @@
     const anim = !shown.has(a.id);
     if (anim) { shown.add(a.id); sessionStorage.setItem("unipulse.steps.shown", JSON.stringify([...shown])); }
     return `<section class="pipe${anim ? " anim" : ""}">
-      <header><b>Как система разобрала обращение</b><span>${sec && +sec >= 0.1 ? `модель ответила за ${esc(sec)} с · ` : ""}всё на сервере вуза, данные никуда не уходят</span></header>
+      <header><b>Как система разобрала обращение</b><span>${/не ответила/.test(llm) ? "модель не успела — разобрано по правилам, уточнение подтянется само · "
+        : sec && +sec >= 0.1 ? `модель ответила за ${esc(sec)} с · ` : ""}всё на сервере вуза, данные никуда не уходят</span></header>
       <ol>${S.map((x, i) => stepNode(x, a).replace('<li class="st', `<li style="--i:${i}" class="st`)).join("")}</ol>
     </section>`;
   }

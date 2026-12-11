@@ -60,6 +60,7 @@ html, body { height: 100%; overflow: hidden; background: var(--panel); }
     <button type="button" data-sc="0"><span class="k">1</span>Повтор в 305</button>
     <button type="button" data-sc="1"><span class="k">2</span>Ловушка: проектор в 305</button>
     <button type="button" data-sc="2"><span class="k">3</span>Вопрос: академ</button>
+    <button type="button" data-sc="3"><span class="k">4</span>С именем и телефоном</button>
     <span class="hint" id="hint">Нажмите сценарий — или напишите в чат студента сами.</span>
     <button type="button" class="reset" id="reset" title="Удалить живые обращения и ответы, начать заново">Сбросить демо</button>
   </div>
@@ -86,6 +87,8 @@ html, body { height: 100%; overflow: hidden; background: var(--panel); }
       hint: "То же место, другая суть: <b>с сетью не склеено</b> — и система объясняет почему" },
     { text: "Как оформить академ?",
       hint: "Вопрос: ответ <b>только из положения</b> со ссылкой на пункт — оператор проверяет и отправляет" },
+    { text: "Здравствуйте, я Иван Петров, группа ИВТ-21, телефон 8 928 123-45-67. В общежитии №2 третий день нет горячей воды",
+      hint: "Имя, группа и телефон <b>скрыты до модели</b> — отдел видит только [ФИО], [группа], [телефон]" },
   ];
   let known = null, D = null, version = null, last = {}, pending = null;
 
@@ -144,7 +147,7 @@ html, body { height: 100%; overflow: hidden; background: var(--panel); }
   document.querySelectorAll("[data-sc]").forEach((b) => b.addEventListener("click", () => run(+b.dataset.sc)));
   document.addEventListener("keydown", (e) => {
     if (e.target.closest && e.target.closest("input, textarea, select")) return;
-    if (["1", "2", "3"].includes(e.key)) run(+e.key - 1);
+    if (["1", "2", "3", "4"].includes(e.key)) run(+e.key - 1);
   });
 
   $("reset").addEventListener("click", async () => {
