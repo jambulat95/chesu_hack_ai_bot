@@ -23,7 +23,7 @@
   const mondayOf = (d) => { const x = dayStart(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const MASK_L = { "ФИО": "ФИО", "ТЕЛЕФОН": "телефон", "EMAIL": "email", "ЗАЧЁТКА": "№ зачётки", "ГРУППА": "группа", "ДОКУМЕНТ": "документ" };
-  const masked = (s) => esc(s).replace(/&lt;([А-ЯЁA-Z]+)&gt;/g, (_, k) => `<span class="mask" title="Скрыто до обработки: в модель и в интерфейс не попадает">${MASK_L[k] || k.toLowerCase()}</span>`);
+  const masked = (s) => esc(s).replace(/&lt;([А-ЯЁA-Z]+)&gt;/g, (_, k) => `<span class="mask" title="Скрыто до обработки: в модель и в интерфейс не попадает">[${MASK_L[k] || k.toLowerCase()}]</span>`);
   function plural(n, one, few, many) {
     const a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) return many;
@@ -310,7 +310,7 @@
     return `<section class="card w4">
       <div><h2>Скрыто данных</h2><div class="hint" style="margin-top:4px">до того, как текст увидит человек или модель</div></div>
       <span class="big">${total}</span>
-      ${total ? `<div class="chips">${S.pii.map((p) => `<span class="pii-row"><span class="mask">${esc(p.k)}</span><b>× ${p.v}</b></span>`).join("")}</div>
+      ${total ? `<div class="chips">${S.pii.map((p) => `<span><span class="k">${esc(p.k)}</span><b>${p.v}</b></span>`).join("")}</div>
         <p class="empty" style="margin:0">в ${nAppeals(S.piiAppeals)} из ${S.n}</p>` : `<p class="empty">За период в обращениях не было ФИО, телефонов и номеров документов.</p>`}
     </section>`;
   }

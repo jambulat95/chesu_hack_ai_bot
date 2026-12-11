@@ -87,7 +87,7 @@
 .dep.unk .row span:first-child { color: var(--hot); }
 .dep.unk .fill { background: var(--hot); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 .chips span { display: flex; gap: 8px; align-items: baseline; background: #fff; border-radius: 999px; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
 .chips .k { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
 .chips b { font-weight: 600; }
@@ -155,7 +155,3 @@
 .soon-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; background: var(--ink); color: #fff; font-size: 14px; padding: 12px 18px; border-radius: 999px; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 60; }
 .soon-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-/* карточка «Скрыто данных»: те же плашки, что в тексте обращений */
-.chips .pii-row { display: inline-flex; align-items: center; gap: 8px; background: transparent !important; padding: 0 !important; border: 0 !important; font-size: 15px; }
-.chips .pii-row .mask { font-size: 13px; padding: 5px 9px 5px 7px; background: var(--ink); border-radius: 6px; align-items: center; gap: 5px; }
-.chips .pii-row b { font-weight: 600; font-variant-numeric: tabular-nums; }

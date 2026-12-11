@@ -9,7 +9,7 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const MASK_L = { "ФИО": "ФИО", "ТЕЛЕФОН": "телефон", "EMAIL": "email", "ЗАЧЁТКА": "№ зачётки", "ГРУППА": "группа", "ДОКУМЕНТ": "документ" };
-  const masked = (s) => esc(s).replace(/&lt;([А-ЯЁA-Z]+)&gt;/g, (_, k) => `<span class="mask" title="Скрыто до обработки: в модель и в интерфейс не попадает">${MASK_L[k] || k.toLowerCase()}</span>`);
+  const masked = (s) => esc(s).replace(/&lt;([А-ЯЁA-Z]+)&gt;/g, (_, k) => `<span class="mask" title="Скрыто до обработки: в модель и в интерфейс не попадает">[${MASK_L[k] || k.toLowerCase()}]</span>`);
   const plainMasked = (s) => String(s ?? "").replace(/<([А-ЯЁA-Z]+)>/g, "$1");
   const pad = (n) => String(n).padStart(2, "0");
   const parse = (s) => new Date(String(s).replace(" ", "T"));

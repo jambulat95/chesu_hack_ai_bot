@@ -240,6 +240,3 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='white' stroke-width='1.8'%3E%3Cpath d='M2 5.2l2 2 4-4.4'/%3E%3C/svg%3E"); }
 .it.pickable:not(.sel) .tx b { color: var(--ink-3); }
 
-/* плашка ПДн в списке слева: строчная, не раздвигает строку (иначе её срезает line-clamp) */
-.it .tx b .mask, .gh2 .tx b .mask { display: inline; padding: 1px 5px 1px 4px; font-size: 11px; line-height: 1; vertical-align: 1px; border-radius: 4px; }
-.it .tx b .mask::before, .gh2 .tx b .mask::before { display: inline-block; width: 7px; height: 8px; margin-right: 3px; vertical-align: -0.5px; }
